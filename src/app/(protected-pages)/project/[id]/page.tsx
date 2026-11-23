@@ -9,7 +9,7 @@ import AjukanApprovalDialog from '@/components/shared/AjukanApprovalDialog'
 import LogApprovalDialog from '@/components/shared/LogApprovalDialog'
 import PanelAlurStatus, { KELAS_IKON_LOG_APPROVAL } from '@/components/shared/PanelAlurStatus'
 import UnitProyekSection from './UnitProyekSection'
-import { HiArrowLeft, HiOutlinePencilAlt, HiPlusCircle, HiOutlineEye, HiOutlineTrash, HiOutlineViewList, HiOutlineClipboardList, HiOutlinePaperAirplane, HiOutlinePlay, HiOutlineCheckCircle } from 'react-icons/hi'
+import { HiArrowLeft, HiOutlinePencilAlt, HiPlusCircle, HiOutlineEye, HiOutlineTrash, HiOutlineViewList, HiOutlineClipboardList, HiOutlinePaperAirplane, HiOutlinePlay, HiOutlineCheckCircle, HiOutlineBan } from 'react-icons/hi'
 import { PiFilePdfDuotone } from 'react-icons/pi'
 import dayjs from 'dayjs'
 import axios from 'axios'
@@ -72,7 +72,7 @@ const LANGKAH_PROYEK: Record<string, { judul: string; keterangan: string }> = {
     draft:                { judul: 'Siap dijalankan?',                    keterangan: 'Aktifkan proyek untuk mulai menjalankan penugasan armada dan supir.' },
     draft_perlu_approval: { judul: 'Proyek perlu approval sebelum aktif', keterangan: 'Proyek tanpa penawaran wajib disetujui approver dulu sebelum bisa diaktifkan.' },
     menunggu_approval:    { judul: 'Proyek sedang menunggu approval',      keterangan: 'Status akan berubah otomatis setelah approver memutuskan.' },
-    aktif:                { judul: 'Proyek sedang berjalan',               keterangan: 'Tandai selesai setelah seluruh penugasan rampung.' },
+    aktif:                { judul: 'Proyek sedang berjalan',               keterangan: 'Tandai selesai setelah seluruh penugasan rampung, atau batalkan bila proyek tidak jadi dijalankan.' },
     selesai:              { judul: 'Proyek selesai',                       keterangan: 'Tidak ada aksi lanjutan untuk proyek ini.' },
     batal:                { judul: 'Proyek dibatalkan',                    keterangan: 'Tidak ada aksi lanjutan untuk proyek ini.' },
 }
@@ -81,7 +81,7 @@ const LANGKAH_PROYEK: Record<string, { judul: string; keterangan: string }> = {
 const NEXT_STATUS: Record<string, string[]> = {
     draft:             ['aktif'],
     menunggu_approval: [],
-    aktif:             ['selesai'],
+    aktif:             ['selesai', 'batal'],
     selesai:           [],
     batal:             [],
 }
@@ -515,7 +515,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
         try {
             const updated = await projectService.updateStatus(id, status)
             setProject(updated); setForm(updated)
-            toast.push(<Notification type="success" title={`Status proyek diubah ke ${status}`} />)
+            toast.push(<Notification type="success" title={`Status proyek diubah ke ${STATUS_LABEL[status] ?? status}`} />)
         } catch (err) {
             toast.push(<Notification type="danger" title={parseApiError(err)} />)
         } finally {
@@ -651,26 +651,50 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                                 Tandai Selesai
                             </Button>
                         )}
+                        {nextStatuses.includes('batal') && (
+                            <Button size="sm" variant="plain" icon={<HiOutlineBan />}
+                                className="text-red-500 hover:text-red-600"
+                                onClick={() => setPendingStatus('batal')}>
+                                Batalkan Proyek
+                            </Button>
+                        )}
                     </>
                 )}
             />
 
             <ConfirmDialog
                 isOpen={!!pendingStatus}
-                type="info"
-                title="Ubah Status Proyek"
-                confirmText="Ya, Ubah"
-                cancelText="Batal"
-                confirmButtonProps={{ loading: updating }}
+                type={pendingStatus === 'batal' ? 'danger' : 'info'}
+                title={pendingStatus === 'batal' ? 'Batalkan Proyek?' : 'Ubah Status Proyek'}
+                confirmText={pendingStatus === 'batal' ? 'Ya, Batalkan' : 'Ya, Ubah'}
+                cancelText={pendingStatus === 'batal' ? 'Kembali' : 'Batal'}
+                confirmButtonProps={{
+                    loading: updating,
+                    ...(pendingStatus === 'batal'
+                        ? { customColorClass: () => 'bg-red-500 hover:bg-red-600 active:bg-red-700 text-white border-red-500' }
+                        : {}),
+                }}
                 onClose={() => setPendingStatus(null)}
                 onCancel={() => setPendingStatus(null)}
                 onConfirm={() => pendingStatus && handleStatus(pendingStatus)}
             >
-                <p className="text-sm">
-                    Ubah status proyek ke{' '}
-                    <span className="font-semibold">{pendingStatus ? STATUS_LABEL[pendingStatus] : ''}</span>?{' '}
-                    Tindakan ini tidak dapat dibatalkan.
-                </p>
+                {pendingStatus === 'batal' ? (
+                    <div className="text-sm flex flex-col gap-2">
+                        <p>
+                            Proyek <span className="font-semibold">&ldquo;{project.nama_proyek}&rdquo;</span> akan dibatalkan
+                            dan tim Operasional diberi tahu. Proyek yang dibatalkan tidak bisa diaktifkan lagi.
+                        </p>
+                        <p className="text-gray-500">
+                            Penugasan yang sudah ada tidak ikut terhapus. Hapus penugasannya dulu bila proyek ini nanti ingin dihapus.
+                        </p>
+                    </div>
+                ) : (
+                    <p className="text-sm">
+                        Ubah status proyek ke{' '}
+                        <span className="font-semibold">{pendingStatus ? STATUS_LABEL[pendingStatus] : ''}</span>?{' '}
+                        Tindakan ini tidak dapat dibatalkan.
+                    </p>
+                )}
             </ConfirmDialog>
 
             {/* Info Proyek */}

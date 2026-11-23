@@ -7,6 +7,7 @@ import Select from '@/components/ui/Select'
 import { HiOutlineSearch, HiOutlineX, HiOutlineEye, HiOutlineTrash } from 'react-icons/hi'
 import DataTable from '@/components/shared/DataTable'
 import ConfirmDialog from '@/components/shared/ConfirmDialog'
+import StatusOperasionalUnitTag from '@/components/shared/StatusOperasionalUnitTag'
 import type { ColumnDef, CellContext } from '@/components/shared/DataTable'
 import { parseApiError } from '@/utils/error.util'
 import { ROUTES } from '@/constants/route.constant'
@@ -113,6 +114,10 @@ export default function ArmadaVendorTab() {
                     {row.original.aktif ? 'Aktif' : 'Nonaktif'}
                 </Tag>
             ),
+        },
+        {
+            header: 'Pemakaian', accessorKey: 'status_operasional', size: 150,
+            cell: ({ row }) => <StatusOperasionalUnitTag status={row.original.status_operasional} />,
         },
         {
             header: '', id: 'aksi', size: 100,

@@ -7,6 +7,7 @@ import {
     pengaturanKodeService,
     EntitasKode,
     ResetKode,
+    FormatKode,
 } from '@/services/pengaturanKode.service'
 
 const LABEL_ENTITAS: Record<EntitasKode, string> = {
@@ -26,6 +27,8 @@ const LABEL_ENTITAS: Record<EntitasKode, string> = {
     permintaan_pembelian: 'Permintaan Pembelian',
     purchase_order: 'Purchase Order (PO)',
     nik_supir: 'NIK Karyawan dari Supir Baru',
+    kontrak_vendor: 'Nomor Kontrak Vendor',
+    kontrak_karyawan: 'Nomor Kontrak Karyawan',
 }
 
 const URUTAN_ENTITAS: EntitasKode[] = [
@@ -42,6 +45,8 @@ const URUTAN_ENTITAS: EntitasKode[] = [
     'barang',
     'permintaan_pembelian',
     'purchase_order',
+    'kontrak_vendor',
+    'kontrak_karyawan',
     'jabatan',
     'departemen',
     'nik_supir',
@@ -57,13 +62,18 @@ type BarisForm = {
     prefix: string
     panjang_digit: string
     reset: ResetKode
+    format: FormatKode
+    placeholder: string[]
     tersimpan: boolean
 }
 
-const susunContoh = (prefix: string, panjangDigitStr: string, reset: ResetKode): string => {
+const susunContoh = (prefix: string, panjangDigitStr: string, reset: ResetKode, format: FormatKode): string => {
     const panjangDigit = Math.min(8, Math.max(3, Number(panjangDigitStr) || 4))
     const urut = '1'.padStart(panjangDigit, '0')
     const prefixTampil = prefix.trim() || '—'
+
+    // Format surat: bulan & tahun selalu tanggal terbit, reset hanya mengatur kapan urutan kembali ke 1
+    if (format === 'surat') return `${urut}/${prefixTampil.replace(/\{JENIS\}/g, 'PKWT')}/${dayjs().format('MM/YYYY')}`
 
     if (reset === 'tahunan') return `${prefixTampil}-${dayjs().format('YYYY')}-${urut}`
     if (reset === 'bulanan') return `${prefixTampil}-${dayjs().format('YYYYMM')}-${urut}`
@@ -85,6 +95,8 @@ export default function FormatKodePage() {
                     prefix: item.prefix,
                     panjang_digit: String(item.panjang_digit),
                     reset: item.reset,
+                    format: item.format ?? 'standar',
+                    placeholder: item.placeholder ?? [],
                     tersimpan: item.tersimpan,
                 }
             })
@@ -123,6 +135,8 @@ export default function FormatKodePage() {
                     prefix: hasil.prefix,
                     panjang_digit: String(hasil.panjang_digit),
                     reset: hasil.reset,
+                    format: hasil.format ?? baris.format,
+                    placeholder: hasil.placeholder ?? baris.placeholder,
                     tersimpan: hasil.tersimpan,
                 },
             }))
@@ -170,6 +184,12 @@ export default function FormatKodePage() {
                                         <tr key={entitas} className="border-b border-gray-100 dark:border-gray-700 align-top">
                                             <td className="px-4 py-3">
                                                 <p className="font-semibold text-gray-800 dark:text-gray-100">{LABEL_ENTITAS[entitas]}</p>
+                                                {baris.format === 'surat' && (
+                                                    <p className="text-xs text-gray-400 mt-0.5">Format surat: urut/prefix/bulan/tahun, prefix boleh pakai &quot;/&quot;</p>
+                                                )}
+                                                {baris.placeholder.includes('JENIS') && (
+                                                    <p className="text-xs text-gray-400 mt-0.5">{'{JENIS}'} diganti jenis kontrak (PKWT, PKWTT, MAGANG, ...)</p>
+                                                )}
                                                 {!baris.tersimpan && (
                                                     <p className="text-xs text-gray-400 mt-0.5">Nilai default</p>
                                                 )}
@@ -200,7 +220,7 @@ export default function FormatKodePage() {
                                             </td>
                                             <td className="px-4 py-3 pt-4">
                                                 <span className="font-mono text-xs px-2 py-1 rounded bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
-                                                    {susunContoh(baris.prefix, baris.panjang_digit, baris.reset)}
+                                                    {susunContoh(baris.prefix, baris.panjang_digit, baris.reset, baris.format)}
                                                 </span>
                                             </td>
                                             <td className="px-4 py-3 text-right pt-3">

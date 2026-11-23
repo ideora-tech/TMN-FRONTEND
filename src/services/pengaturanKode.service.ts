@@ -18,13 +18,20 @@ export type EntitasKode =
     | 'permintaan_pembelian'
     | 'purchase_order'
     | 'nik_supir'
+    | 'kontrak_vendor'
+    | 'kontrak_karyawan'
 export type ResetKode = 'tidak' | 'bulanan' | 'tahunan'
+/** standar: PREFIX-PERIODE-URUT · surat: URUT/PREFIX/BULAN/TAHUN */
+export type FormatKode = 'standar' | 'surat'
 
 export interface PengaturanKode {
     entitas: EntitasKode
     prefix: string
     panjang_digit: number
     reset: ResetKode
+    format: FormatKode
+    /** Placeholder yang boleh dipakai di prefix, mis. ['JENIS'] → {JENIS} */
+    placeholder?: string[]
     tersimpan: boolean
 }
 

@@ -283,9 +283,8 @@ export default function RiwayatJabatanSection({ karyawan, onJabatanBerubah }: Pr
                                 </FormItem>
                             </div>
                         )}
-                        <FormItem label="Tanggal Efektif" asterisk invalid={!!errors.tanggal_efektif} errorMessage={errors.tanggal_efektif}
-                            extra={<span className="text-xs text-gray-400">Tanggal jabatan ini mulai berlaku</span>}>
-                            <DatePicker inputFormat="DD/MM/YYYY"
+                        <FormItem label="Tanggal Efektif" asterisk invalid={!!errors.tanggal_efektif} errorMessage={errors.tanggal_efektif}>
+                            <DatePicker inputFormat="DD/MM/YYYY" placeholder="Tanggal jabatan mulai berlaku"
                                 minDate={batasBawah && !rentangTerbalik ? dayjs(batasBawah).toDate() : undefined}
                                 maxDate={rentangTerbalik ? undefined : dayjs(batasAtas).toDate()}
                                 value={form.tanggal_efektif ? dayjs(form.tanggal_efektif).toDate() : null}
@@ -302,13 +301,13 @@ export default function RiwayatJabatanSection({ karyawan, onJabatanBerubah }: Pr
                             )}
                         </FormItem>
                         <div className="sm:col-span-2">
-                            <FormItem label="Nomor SK" extra={<span className="text-xs text-gray-400">Opsional — nomor surat keputusan atau dokumen dasarnya</span>}>
+                            <FormItem label="Nomor SK" extra={<span className="ml-1.5 text-xs font-normal text-gray-400">(opsional) nomor surat keputusan atau dokumen dasarnya</span>}>
                                 <Input placeholder="Contoh: 012/SK-HR/X/2026" maxLength={100} value={form.nomor_sk}
                                     onChange={e => setForm(p => ({ ...p, nomor_sk: e.target.value }))} />
                             </FormItem>
                         </div>
                         <div className="sm:col-span-2">
-                            <FormItem label="Keterangan" extra={<span className="text-xs text-gray-400">Opsional</span>}>
+                            <FormItem label="Keterangan" extra={<span className="ml-1.5 text-xs font-normal text-gray-400">(opsional)</span>}>
                                 <Input textArea rows={2} maxLength={1000} placeholder="Alasan atau catatan perubahan jabatan" value={form.keterangan}
                                     onChange={e => setForm(p => ({ ...p, keterangan: e.target.value }))} />
                             </FormItem>

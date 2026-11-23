@@ -20,6 +20,7 @@ import { ROUTES } from '@/constants/route.constant'
 import { API_ENDPOINTS } from '@/constants/api.constant'
 import { kontrakVendorService, KontrakVendor, HasilTimpaPasangan } from '@/services/kontrak-vendor.service'
 import { armadaVendorService, ArmadaVendor } from '@/services/armadaVendor.service'
+import StatusOperasionalUnitTag from '@/components/shared/StatusOperasionalUnitTag'
 import { supirVendorService, SupirVendor } from '@/services/supirVendor.service'
 import { jenisKendaraanService, JenisKendaraan } from '@/services/jenis-kendaraan.service'
 
@@ -1045,7 +1046,10 @@ export default function KontrakVendorDetailPage({ params }: { params: Promise<{ 
                                             </tr>
                                         ) : (
                                             <tr key={u.id_armada_vendor} className="border-b border-gray-100 dark:border-gray-700">
-                                                <td className="py-2.5 pr-3 font-mono font-semibold whitespace-nowrap">{u.nopol}</td>
+                                                <td className="py-2.5 pr-3 whitespace-nowrap">
+                                                    <p className="font-mono font-semibold">{u.nopol}</p>
+                                                    {u.status_operasional && <div className="mt-1"><StatusOperasionalUnitTag status={u.status_operasional} /></div>}
+                                                </td>
                                                 <td className="py-2.5 pr-3">{u.merk ?? '—'}</td>
                                                 <td className="py-2.5 pr-3">{u.jenis ?? u.nama_jenis_kendaraan ?? '—'}</td>
                                                 <td className="py-2.5 pr-3">{u.kapasitas ?? '—'}</td>

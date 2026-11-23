@@ -1,5 +1,6 @@
 'use client'
 import { use, useEffect, useState } from 'react'
+import StatusOperasionalUnitTag from '@/components/shared/StatusOperasionalUnitTag'
 import { useRouter } from 'next/navigation'
 import { Card, Button, FormItem, Input, Tag, toast, Notification, Tooltip } from '@/components/ui'
 import Select from '@/components/ui/Select'
@@ -140,6 +141,7 @@ export default function ArmadaVendorDetailPage({ params }: { params: Promise<{ i
                                 <Tag className={`text-xs font-semibold ${data.aktif ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-500'}`}>
                                     {data.aktif ? 'Aktif' : 'Nonaktif'}
                                 </Tag>
+                                {data.status_operasional && <StatusOperasionalUnitTag status={data.status_operasional} />}
                                 <Tooltip title="Edit">
                                     <Button variant="solid" size="sm" icon={<HiOutlinePencilAlt />} onClick={() => setEditing(true)} />
                                 </Tooltip>

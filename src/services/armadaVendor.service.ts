@@ -1,6 +1,8 @@
 import axios from 'axios'
 import { API_ENDPOINTS } from '@/constants/api.constant'
 
+export type StatusOperasionalUnit = 'digunakan' | 'terjadwal' | 'selesai_digunakan' | 'belum_digunakan'
+
 export interface ArmadaVendor {
     id_armada_vendor: string
     id_vendor: string
@@ -17,6 +19,13 @@ export interface ArmadaVendor {
     id_kontrak_vendor?: string | null
     id_supir_vendor_default?: string | null
     nama_supir_default?: string | null
+    telepon_supir_default?: string | null
+    nomor_kontrak_terikat?: string | null
+    status_kontrak?: string | null
+    /** true = boleh dimasukkan ke kontrak baru (tanpa kontrak / kontraknya selesai, batal, dihapus) */
+    bebas_kontrak?: boolean
+    /** Diturunkan dari penugasan operasional */
+    status_operasional?: StatusOperasionalUnit | null
     aktif: boolean
     nama_vendor?: string
     dibuat_pada?: string

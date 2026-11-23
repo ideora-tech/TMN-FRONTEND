@@ -1001,8 +1001,11 @@ export default function KaryawanDetailPage({ params }: { params: Promise<{ id: s
                             onChange={opt => setKontrakForm(p => ({ ...p, jenis_kontrak: opt?.value ?? '' }))} />
                     </FormItem>
                     <FormItem label="Nomor Kontrak">
-                        <Input placeholder="PKWT/2026/001" value={kontrakForm.nomor_kontrak}
+                        <Input placeholder={kontrakForm.id_kontrak ? 'Nomor kontrak' : 'Otomatis, mis. 001/PKWT/HRD/SLI/11/2026'} value={kontrakForm.nomor_kontrak}
                             onChange={e => setKontrakForm(p => ({ ...p, nomor_kontrak: e.target.value }))} />
+                        {!kontrakForm.id_kontrak && (
+                            <p className="text-xs text-gray-400 mt-1">Kosongkan agar nomor terbit otomatis (format di menu Format Kode). Isi manual hanya untuk kontrak lama.</p>
+                        )}
                     </FormItem>
                     <FormItem label="Tanggal Mulai" asterisk invalid={!!kontrakErrors.tanggal_mulai} errorMessage={kontrakErrors.tanggal_mulai}>
                         <DatePicker inputFormat="DD/MM/YYYY"

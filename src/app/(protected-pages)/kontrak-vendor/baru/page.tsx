@@ -18,6 +18,8 @@ import { permintaanVendorService, PermintaanVendor, ringkasanJenisDiminta } from
 import { Vendor } from '@/services/vendor.service'
 import { jenisKendaraanService, JenisKendaraan } from '@/services/jenis-kendaraan.service'
 import { projectService } from '@/services/project.service'
+import { armadaVendorService, ArmadaVendor } from '@/services/armadaVendor.service'
+import StatusOperasionalUnitTag from '@/components/shared/StatusOperasionalUnitTag'
 
 const MEKANISME_OPTIONS = [
     { value: 'unit_only',   label: 'Unit Only' },
@@ -43,6 +45,8 @@ type UnitRow = {
     harga: string
     supir_index: string
     driver_nama: string; driver_telepon: string; driver_no_sim: string
+    // Terisi bila baris berasal dari unit lama vendor (dimuat otomatis saat vendor dipilih)
+    unit_lama?: Pick<ArmadaVendor, 'id_armada_vendor' | 'nama_supir_default' | 'nomor_kontrak_terikat' | 'status_operasional'>
 }
 type SupirRow = { nama: string; telepon: string; no_sim: string }
 
@@ -68,6 +72,26 @@ const unitInputKeRow = (u: KontrakUnitInput): UnitRow => ({
     supir_index: '',
     driver_nama: '', driver_telepon: '', driver_no_sim: '',
 })
+const unitLamaKeRow = (u: ArmadaVendor): UnitRow => ({
+    nopol: u.nopol,
+    merk: u.merk ?? '',
+    jenis: u.jenis ?? '',
+    id_jenis_kendaraan: u.id_jenis_kendaraan ?? '',
+    tahun: u.tahun != null ? String(u.tahun) : '',
+    kapasitas: u.kapasitas ?? '',
+    masa_berlaku_stnk: u.masa_berlaku_stnk ?? '',
+    masa_berlaku_kir: u.masa_berlaku_kir ?? '',
+    harga: u.harga_kontrak != null && u.harga_kontrak > 0 ? String(Math.round(u.harga_kontrak)) : '',
+    supir_index: '',
+    driver_nama: '', driver_telepon: '', driver_no_sim: '',
+    unit_lama: {
+        id_armada_vendor: u.id_armada_vendor,
+        nama_supir_default: u.nama_supir_default,
+        nomor_kontrak_terikat: u.nomor_kontrak_terikat,
+        status_operasional: u.status_operasional,
+    },
+})
+
 const supirInputKeRow = (s: KontrakSupirInput): SupirRow => ({
     nama: s.nama ?? '',
     telepon: s.telepon ?? '',
@@ -103,6 +127,8 @@ export default function KontrakVendorBaruPage() {
     const [parsing, setParsing] = useState<'' | 'unit' | 'supir'>('')
     const [parseGagal, setParseGagal] = useState<{ judul: string; daftar: BarisGagal[] } | null>(null)
     const [hapusSemuaTarget, setHapusSemuaTarget] = useState<'unit' | 'supir' | null>(null)
+    const [memuatUnitLama, setMemuatUnitLama] = useState(false)
+    const [unitMasihTerikat, setUnitMasihTerikat] = useState<ArmadaVendor[]>([])
 
     const pakaiSupir = form.mekanisme !== 'unit_only'
 
@@ -149,6 +175,32 @@ export default function KontrakVendorBaruPage() {
                 })))
             })
             .catch(() => {})
+    }, [form.id_vendor])
+
+    // Unit milik vendor terpilih langsung dimuat ke daftar unit. Hanya unit aktif yang
+    // bebas kontrak (belum terikat / kontraknya selesai, batal, dihapus); unit yang masih
+    // terikat kontrak berjalan cuma diinformasikan karena backend akan menolaknya.
+    useEffect(() => {
+        setUnitMasihTerikat([])
+        setUnitRows(prev => prev.filter(r => !r.unit_lama))
+        if (!form.id_vendor) return
+        let batal = false
+        setMemuatUnitLama(true)
+        armadaVendorService.list(1, 500, form.id_vendor)
+            .then(res => {
+                if (batal) return
+                const aktif = res.data.filter(u => u.aktif)
+                const bebas = aktif.filter(u => u.bebas_kontrak)
+                setUnitMasihTerikat(aktif.filter(u => !u.bebas_kontrak))
+                setUnitRows(prev => {
+                    const manual = prev.filter(r => !r.unit_lama)
+                    const nopolManual = new Set(manual.map(r => r.nopol.trim().toUpperCase()))
+                    return [...bebas.filter(u => !nopolManual.has(u.nopol.trim().toUpperCase())).map(unitLamaKeRow), ...manual]
+                })
+            })
+            .catch(err => { if (!batal) toast.push(<Notification type="danger" title={parseApiError(err)} />) })
+            .finally(() => { if (!batal) setMemuatUnitLama(false) })
+        return () => { batal = true }
     }, [form.id_vendor])
 
     const kontrakPayungOptions = kontrakVendorList
@@ -262,7 +314,6 @@ export default function KontrakVendorBaruPage() {
     const validate = () => {
         const e: Record<string, string> = {}
         if (!form.id_vendor) e.id_vendor = 'Vendor wajib dipilih'
-        if (!form.nomor_kontrak.trim()) e.nomor_kontrak = 'No. kontrak wajib diisi'
         if (!nilaiKontrakEfektif) e.nilai_kontrak = 'Nilai kontrak wajib diisi'
         if (rateWajib && !(Number(form.rate) > 0)) e.rate = 'Rate wajib diisi untuk satuan Per Trip'
         else if (form.rate && nilaiKontrakEfektif && Number(form.rate) > Number(nilaiKontrakEfektif)) e.rate = 'Rate tidak boleh lebih besar dari nilai kontrak'
@@ -421,9 +472,10 @@ export default function KontrakVendorBaruPage() {
                                 onChange={opt => setForm(p => ({ ...p, id_proyek: opt?.value ?? '' }))} />
                         </FormItem>
                     </div>
-                    <FormItem label="No. Kontrak" asterisk invalid={!!errors.nomor_kontrak} errorMessage={errors.nomor_kontrak}>
-                        <Input placeholder="Nomor kontrak" value={form.nomor_kontrak}
+                    <FormItem label="No. Kontrak" invalid={!!errors.nomor_kontrak} errorMessage={errors.nomor_kontrak}>
+                        <Input placeholder="Otomatis, mis. 001/PKS/VM/SLI/09/2026" value={form.nomor_kontrak}
                             onChange={e => setForm(p => ({ ...p, nomor_kontrak: e.target.value }))} />
+                        <p className="text-xs text-gray-400 mt-1">Kosongkan agar nomor terbit otomatis saat disimpan (format diatur di menu Format Kode). Isi manual hanya untuk kontrak lama.</p>
                     </FormItem>
                     <FormItem label="Nilai Kontrak" asterisk invalid={!!errors.nilai_kontrak} errorMessage={errors.nilai_kontrak}>
                         <Input prefix="Rp" placeholder="0" disabled={nilaiDariUnit}
@@ -526,7 +578,20 @@ export default function KontrakVendorBaruPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <div>
                             <p className="text-sm font-semibold">{pakaiSupir ? 'Pasangan Unit + Driver' : 'Unit Disewa'}</p>
-                            <p className="text-xs text-gray-400 mt-0.5">{pakaiSupir ? 'Satu baris = satu paket: unit beserta driver bawaannya dari vendor' : 'Unit baru milik vendor yang langsung terikat ke kontrak ini'}</p>
+                            <p className="text-xs text-gray-400 mt-0.5">{pakaiSupir ? 'Satu baris = satu paket: unit beserta driver bawaannya dari vendor' : 'Unit milik vendor yang langsung terikat ke kontrak ini'}</p>
+                            {memuatUnitLama && <p className="text-xs text-gray-400 mt-1">Memuat unit vendor ini...</p>}
+                            {!memuatUnitLama && unitRows.some(r => r.unit_lama) && (
+                                <p className="text-xs text-teal-600 dark:text-teal-400 mt-1">
+                                    {formatNum(unitRows.filter(r => r.unit_lama).length)} unit yang sudah terdaftar di vendor ini dimuat otomatis. Hapus baris yang tidak ikut kontrak baru.
+                                </p>
+                            )}
+                            {!memuatUnitLama && unitMasihTerikat.length > 0 && (
+                                <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
+                                    {formatNum(unitMasihTerikat.length)} unit lain masih terikat kontrak berjalan dan tidak dimuat
+                                    ({unitMasihTerikat.slice(0, 5).map(u => `${u.nopol}${u.nomor_kontrak_terikat ? ` - ${u.nomor_kontrak_terikat}` : ''}`).join(', ')}{unitMasihTerikat.length > 5 ? ', ...' : ''}).
+                                    Selesaikan kontrak lamanya dulu bila unit ini ikut kontrak baru.
+                                </p>
+                            )}
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                             <Tooltip title="Unduh Template">
@@ -581,8 +646,15 @@ export default function KontrakVendorBaruPage() {
                                             <td className="py-2 pr-2 pt-4 text-gray-400">{i + 1}</td>
                                             <td className="py-2 pr-2 min-w-36">
                                                 <Input size="sm" placeholder="B 1234 XYZ" value={u.nopol} invalid={!!errors[`unit_${i}_nopol`]}
+                                                    disabled={!!u.unit_lama}
                                                     onChange={e => ubahUnitRow(i, { nopol: e.target.value })} />
                                                 {errors[`unit_${i}_nopol`] && <p className="text-red-500 text-xs mt-1">{errors[`unit_${i}_nopol`]}</p>}
+                                                {u.unit_lama && (
+                                                    <div className="flex flex-wrap items-center gap-1 mt-1">
+                                                        <span className="text-[11px] text-teal-600 dark:text-teal-400">Unit lama{u.unit_lama.nomor_kontrak_terikat ? ` · ${u.unit_lama.nomor_kontrak_terikat}` : ''}</span>
+                                                        <StatusOperasionalUnitTag status={u.unit_lama.status_operasional} />
+                                                    </div>
+                                                )}
                                             </td>
                                             <td className="py-2 pr-2 min-w-32">
                                                 <Input size="sm" placeholder="Hino Dutro" value={u.merk}
@@ -610,8 +682,11 @@ export default function KontrakVendorBaruPage() {
                                             )}
                                             {pakaiSupir && (
                                                 <td className="py-2 pr-2 min-w-44">
-                                                    <Input size="sm" placeholder="Nama driver bawaan" value={u.driver_nama}
+                                                    <Input size="sm" placeholder={u.unit_lama?.nama_supir_default ? `Tetap: ${u.unit_lama.nama_supir_default}` : 'Nama driver bawaan'} value={u.driver_nama}
                                                         onChange={e => ubahUnitRow(i, { driver_nama: e.target.value })} />
+                                                    {u.unit_lama?.nama_supir_default && !u.driver_nama.trim() && (
+                                                        <p className="text-[11px] text-gray-400 mt-1">Kosongkan untuk tetap pakai driver {u.unit_lama.nama_supir_default}</p>
+                                                    )}
                                                 </td>
                                             )}
                                             {pakaiSupir && (
