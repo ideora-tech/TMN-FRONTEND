@@ -100,7 +100,7 @@ export default function LaporanPemasukanPage() {
             icon: <PiReceiptDuotone className="text-3xl text-blue-500" />, bg: 'bg-blue-50 dark:bg-blue-500/10', text: 'text-blue-600 dark:text-blue-400',
         },
         {
-            label: 'Pemasukan Lain', nilai: ringkasan.pemasukan_lain, catatan: 'dicatat manual di Arus Kas',
+            label: 'Pemasukan Lain', nilai: ringkasan.pemasukan_lain, catatan: 'dicatat manual di Kas Bank',
             icon: <PiHandCoinsDuotone className="text-3xl text-indigo-500" />, bg: 'bg-indigo-50 dark:bg-indigo-500/10', text: 'text-indigo-600 dark:text-indigo-400',
         },
         {
@@ -221,14 +221,12 @@ export default function LaporanPemasukanPage() {
                     </div>
 
                     <Alert type="info" showIcon>
-                        Laporan ini menghitung uang yang sudah diterima. Halaman{' '}
-                        <a href={ROUTES.ARUS_KAS} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Arus Kas</a>{' '}
-                        masih mencatat invoice sebagai pemasukan pada tanggal invoice, termasuk yang masih draft —{' '}
-                        {ringkasan.invoice_terbit.jumlah > 0
-                            ? <>untuk periode ini Arus Kas menghitung {formatNum(ringkasan.invoice_terbit.jumlah)} invoice senilai{' '}
-                                <span className="font-semibold">{formatRupiah(ringkasan.invoice_terbit.total)}</span></>
-                            : <>pada periode ini tidak ada invoice yang tercatat</>}
-                        {' '}— jadi angka pemasukan dari klien di kedua halaman bisa berbeda.
+                        Laporan ini menghitung uang yang sudah diterima, per tanggal bayar — sama dengan pemasukan klien di{' '}
+                        <a href={ROUTES.ARUS_KAS} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Kas Bank</a>.
+                        {ringkasan.invoice_terbit.jumlah > 0 && (
+                            <> Invoice yang terbit pada periode ini: {formatNum(ringkasan.invoice_terbit.jumlah)} invoice senilai{' '}
+                                <span className="font-semibold">{formatRupiah(ringkasan.invoice_terbit.total)}</span> (termasuk yang belum dibayar).</>
+                        )}
                     </Alert>
 
                     <Card bodyClass="p-0">

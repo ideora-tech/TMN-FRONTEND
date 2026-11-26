@@ -27,9 +27,9 @@ export default function ArusKasPage() {
         <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h3 className="font-bold">Arus Kas</h3>
+                    <h3 className="font-bold">Kas Bank</h3>
                     <p className="text-gray-500 text-sm mt-0.5">
-                        Rekap pemasukan &amp; pengeluaran perusahaan
+                        Kas rekening bank: pembayaran klien &amp; pemasukan lain masuk, keluar hanya untuk pengisian Petty Cash. Biaya operasional dibayar dari Petty Cash.
                     </p>
                 </div>
                 {activeTab === 'pemasukan' && bolehKelolaPemasukan && (
@@ -43,7 +43,7 @@ export default function ArusKasPage() {
                 <Tabs.TabList>
                     <Tabs.TabNav value="pemasukan">Pemasukan</Tabs.TabNav>
                     <Tabs.TabNav value="pengeluaran">Pengeluaran</Tabs.TabNav>
-                    <Tabs.TabNav value="rekap">Arus Kas</Tabs.TabNav>
+                    <Tabs.TabNav value="rekap">Rekap</Tabs.TabNav>
                 </Tabs.TabList>
                 <div>
                     <Tabs.TabContent value="pemasukan"><PemasukanTab tambahTrigger={tambahTick} /></Tabs.TabContent>

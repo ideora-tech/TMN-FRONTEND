@@ -34,7 +34,7 @@ export default function PengisianKasKecilEditPage() {
         if (!gagalMuat) return null
         return (
             <Card>
-                <p className="text-sm text-gray-500 mb-4">Pengisian kas kecil tidak ditemukan atau Anda tidak punya akses.</p>
+                <p className="text-sm text-gray-500 mb-4">Pengisian petty cash tidak ditemukan atau Anda tidak punya akses.</p>
                 <Button type="button" variant="default" icon={<HiArrowLeft />} onClick={() => router.push(`${ROUTES.KAS_KECIL}?tab=pengisian`)}>Kembali</Button>
             </Card>
         )

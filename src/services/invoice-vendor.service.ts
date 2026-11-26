@@ -71,6 +71,8 @@ export interface InvoiceVendor {
     dpp: number
     ppn: number
     pph: number
+    total_biaya_tambahan?: number
+    biaya_tambahan?: { id_invoice_vendor_biaya?: string; nama: string; nominal: number }[]
     total: number
     keterangan: string | null
     status: 'draft' | 'menunggu_approval' | 'diverifikasi' | 'ditolak' | 'dibatalkan'
@@ -144,6 +146,7 @@ export type InvoiceVendorPayload = {
     dpp: number
     ppn?: number
     pph?: number
+    biaya_tambahan?: { nama: string; nominal: number }[]
     keterangan?: string | null
     trip_ids?: string[]
 }

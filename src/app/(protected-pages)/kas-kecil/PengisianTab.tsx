@@ -73,7 +73,7 @@ export default function PengisianTab({ onBerubah }: { onBerubah: () => void }) {
         setSubmitting(true)
         try {
             await kasKecilService.deletePengisian(deleteTarget.id_pengisian)
-            toast.push(<Notification type="success" title="Pengisian kas kecil berhasil dihapus" />)
+            toast.push(<Notification type="success" title="Pengisian petty cash berhasil dihapus" />)
             setDeleteTarget(null)
             fetchData()
             onBerubah()
@@ -206,7 +206,7 @@ export default function PengisianTab({ onBerubah }: { onBerubah: () => void }) {
                     onSelectChange={size => { setPageSize(size); setCurrentPage(1) }} />
             </Card>
 
-            <ConfirmDialog isOpen={!!deleteTarget} type="danger" title="Hapus Pengisian Kas Kecil?"
+            <ConfirmDialog isOpen={!!deleteTarget} type="danger" title="Hapus Pengisian Petty Cash?"
                 confirmText="Ya, Hapus" cancelText="Batal"
                 confirmButtonProps={{ loading: submitting }}
                 onClose={() => setDeleteTarget(null)} onCancel={() => setDeleteTarget(null)} onConfirm={handleDelete}>

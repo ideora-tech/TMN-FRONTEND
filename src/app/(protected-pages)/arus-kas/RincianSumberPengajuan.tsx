@@ -36,7 +36,7 @@ const JUDUL: Record<RincianSumber['tipe'], string> = {
     uang_jalan:     'Rincian Uang Jalan',
     uang_jalan_manual: 'Rincian Uang Jalan',
     kasbon:         'Rincian Kasbon',
-    pengisian_kas_kecil: 'Rincian Pengisian Kas Kecil',
+    pengisian_kas_kecil: 'Rincian Pengisian Petty Cash',
     pengeluaran_supir: 'Rincian Pengeluaran Supir',
     invoice_vendor: 'Rincian Invoice Vendor',
     permintaan_pembelian: 'Rincian Permintaan Pembelian',

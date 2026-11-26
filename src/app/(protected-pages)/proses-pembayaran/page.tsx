@@ -12,8 +12,9 @@ import { HiPlusCircle, HiOutlineSearch, HiOutlineX } from 'react-icons/hi'
 import { parseApiError } from '@/utils/error.util'
 import { formatNum } from '@/utils/formatNumber'
 import { arusKasService, KategoriPengajuan, PengajuanPengeluaran } from '@/services/arusKas.service'
-import { KATEGORI_LABEL, KATEGORI_OPTIONS_FORM, KATEGORI_OPTIONS_FILTER } from '../arus-kas/pengajuanMeta'
+import { KATEGORI_OPTIONS_FILTER, labelKategoriPengajuan } from '../arus-kas/pengajuanMeta'
 import PengajuanBulkTable from './PengajuanBulkTable'
+import { kategoriPengajuanService, KategoriPengajuanMaster } from '@/services/kategoriPengajuan.service'
 
 type Option = { value: string; label: string }
 
@@ -38,7 +39,9 @@ const emptyForm = (): PengajuanForm => ({
 })
 
 export default function ProsesPembayaranPage() {
-    const tabParam = useSearchParams().get('tab')
+    const params = useSearchParams()
+    const tabParam = params.get('tab')
+    const searchParam = params.get('search') ?? ''
     const [activeTab, setActiveTab] = useState<TabValue>(TAB_VALUES.includes(tabParam as TabValue) ? (tabParam as TabValue) : 'menunggu')
 
     useEffect(() => {
@@ -47,8 +50,9 @@ export default function ProsesPembayaranPage() {
     const [list, setList]           = useState<PengajuanPengeluaran[]>([])
     const [loading, setLoading]     = useState(false)
     const [kategoriFilter, setKategoriFilter] = useState('')
-    const [searchInput, setSearchInput] = useState('')
-    const [search, setSearch]       = useState('')
+    // ?search= dipakai tautan dari Buku Kas Kecil untuk langsung menampilkan pengajuannya
+    const [searchInput, setSearchInput] = useState(searchParam)
+    const [search, setSearch]       = useState(searchParam)
 
     const fetchData = useCallback(async () => {
         setLoading(true)
@@ -147,10 +151,24 @@ export default function ProsesPembayaranPage() {
         }
     }
 
+    // Kategori manual dari master Kategori Pengajuan; filter = kategori sistem + master.
+    const [masterKategori, setMasterKategori] = useState<KategoriPengajuanMaster[]>([])
+    useEffect(() => {
+        kategoriPengajuanService.opsi()
+            .then(setMasterKategori)
+            .catch(err => toast.push(<Notification type="danger" title={parseApiError(err)} />))
+    }, [])
+    const KATEGORI_OPTIONS_FORM: Option[] = masterKategori.filter(k => k.aktif).map(k => ({ value: k.kode, label: k.nama }))
+    const opsiFilterKategori: Option[] = useMemo(() => {
+        const peta = new Map<string, string>(KATEGORI_OPTIONS_FILTER.map(o => [o.value, o.label]))
+        masterKategori.forEach(k => peta.set(k.kode, k.nama))
+        return Array.from(peta, ([value, label]) => ({ value, label }))
+    }, [masterKategori])
+
     const editOtomatis = !!(editTarget && (editTarget.id_trip || editTarget.id_perawatan || editTarget.id_pembelian || editTarget.id_periode || editTarget.periode_dari || editTarget.id_invoice_vendor))
     const kategoriDiLuarOpsi = !!form.kategori && !KATEGORI_OPTIONS_FORM.some(o => o.value === form.kategori)
     const kategoriFormOptions = (editOtomatis || kategoriDiLuarOpsi) && form.kategori
-        ? [{ value: form.kategori, label: KATEGORI_LABEL[form.kategori] }]
+        ? [{ value: form.kategori, label: labelKategoriPengajuan(form.kategori, editTarget?.kategori === form.kategori ? editTarget?.label_kategori : null) }]
         : KATEGORI_OPTIONS_FORM
 
     return (
@@ -159,7 +177,7 @@ export default function ProsesPembayaranPage() {
                 <div>
                     <h3 className="font-bold">Proses Pembayaran</h3>
                     <p className="text-gray-500 text-sm mt-0.5">
-                        Buat, setujui/tolak, verifikasi, dan transfer pengajuan pengeluaran — satu per satu atau sekaligus
+                        Buat, setujui/tolak, verifikasi, dan bayar pengajuan pengeluaran — dibayar dari Petty Cash, kecuali pengisian Petty Cash yang ditransfer dari rekening
                     </p>
                 </div>
                 <Button variant="solid" size="sm" icon={<HiPlusCircle />} onClick={openAdd}>
@@ -171,9 +189,9 @@ export default function ProsesPembayaranPage() {
                 <Tabs.TabList>
                     <Tabs.TabNav value="menunggu">Menunggu Approval ({menunggu.length})</Tabs.TabNav>
                     <Tabs.TabNav value="verifikasi">Perlu Verifikasi ({verifikasi.length})</Tabs.TabNav>
-                    <Tabs.TabNav value="siap">Siap Transfer ({siapTransfer.length})</Tabs.TabNav>
+                    <Tabs.TabNav value="siap">Siap Dibayar ({siapTransfer.length})</Tabs.TabNav>
                     <Tabs.TabNav value="ditolak">Ditolak ({ditolak.length})</Tabs.TabNav>
-                    <Tabs.TabNav value="ditransfer">Sudah Transfer ({ditransfer.length})</Tabs.TabNav>
+                    <Tabs.TabNav value="ditransfer">Sudah Dibayar ({ditransfer.length})</Tabs.TabNav>
                 </Tabs.TabList>
                 <div className="pt-2">
                     {(() => {
@@ -195,8 +213,8 @@ export default function ProsesPembayaranPage() {
                                         isSearchable={false}
                                         placeholder="Semua kategori"
                                         isClearable
-                                        options={KATEGORI_OPTIONS_FILTER}
-                                        value={KATEGORI_OPTIONS_FILTER.find(o => o.value === kategoriFilter) ?? null}
+                                        options={opsiFilterKategori}
+                                        value={opsiFilterKategori.find(o => o.value === kategoriFilter) ?? null}
                                         onChange={opt => setKategoriFilter((opt as Option | null)?.value ?? '')}
                                     />
                                 </div>

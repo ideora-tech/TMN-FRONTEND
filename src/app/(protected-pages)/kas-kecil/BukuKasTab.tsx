@@ -34,10 +34,12 @@ type Props = {
     bolehSaldoAwal: boolean
     cariAwal: string
     tanggalAwal: string
+    /** Filter arah awal ('masuk' | 'keluar'), mis. dari klik kartu ringkasan di atas. */
+    arahAwal?: string
     onBerubah: () => void
 }
 
-export default function BukuKasTab({ opsiKategori, bolehSaldoAwal, cariAwal, tanggalAwal, onBerubah }: Props) {
+export default function BukuKasTab({ opsiKategori, bolehSaldoAwal, cariAwal, tanggalAwal, arahAwal = '', onBerubah }: Props) {
     const router = useRouter()
     const { klik } = usePratinjauBerkas()
     const acuan = tanggalAwal && dayjs(tanggalAwal).isValid() ? dayjs(tanggalAwal) : dayjs()
@@ -48,7 +50,7 @@ export default function BukuKasTab({ opsiKategori, bolehSaldoAwal, cariAwal, tan
     const [submitting, setSubmitting] = useState(false)
     const [dari, setDari]     = useState(acuan.startOf('month').format('YYYY-MM-DD'))
     const [sampai, setSampai] = useState(acuan.endOf('month').format('YYYY-MM-DD'))
-    const [arah, setArah]         = useState('')
+    const [arah, setArah]         = useState(arahAwal)
     const [kategori, setKategori] = useState('')
     const [searchInput, setSearchInput] = useState(cariAwal)
     const [search, setSearch]           = useState(cariAwal)
@@ -148,6 +150,11 @@ export default function BukuKasTab({ opsiKategori, bolehSaldoAwal, cariAwal, tan
                         <Tag className={`text-xs font-semibold ${JENIS_TRANSAKSI_TAG[t.jenis]}`}>
                             {t.jenis === 'pengeluaran' ? (t.label_kategori ?? 'Pengeluaran') : t.label_jenis}
                         </Tag>
+                        {t.jenis === 'pembayaran' && (
+                            <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                                {t.label_kategori ?? 'Pembayaran vendor'}{t.nomor_pengajuan ? ` · ${t.nomor_pengajuan}` : ''}
+                            </span>
+                        )}
                         {t.jenis === 'pengeluaran' && !t.url_bukti && (
                             <span className="text-[10px] text-amber-600 dark:text-amber-400">Tanpa bukti</span>
                         )}
@@ -198,6 +205,14 @@ export default function BukuKasTab({ opsiKategori, bolehSaldoAwal, cariAwal, tan
                                 </a>
                             </Tooltip>
                         )}
+                        {t.jenis === 'pembayaran' && t.nomor_pengajuan && (
+                            <Tooltip title="Lihat di Proses Pembayaran">
+                                <span className={AKSI_BIRU}
+                                    onClick={() => router.push(`${ROUTES.PROSES_PEMBAYARAN}?tab=ditransfer&search=${encodeURIComponent(t.nomor_pengajuan as string)}`)}>
+                                    <HiOutlineEye className="text-lg" />
+                                </span>
+                            </Tooltip>
+                        )}
                         {t.jenis === 'pengisian' && t.id_pengisian && (
                             <Tooltip title="Lihat Pengisian">
                                 <span className={AKSI_BIRU} onClick={() => router.push(ROUTES.KAS_KECIL_PENGISIAN_DETAIL(t.id_pengisian as string))}>
@@ -234,12 +249,14 @@ export default function BukuKasTab({ opsiKategori, bolehSaldoAwal, cariAwal, tan
 
     const filterAktif = !!(arah || kategori || search)
 
-    const petak = buku ? [
+    const petak: { label: string; value: number; kelas: string; teks: string; arah?: 'masuk' | 'keluar'; cincin?: string }[] = buku ? [
         { label: 'Saldo Awal Periode', value: buku.saldo_awal, kelas: 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700', teks: '' },
-        { label: 'Total Masuk', value: buku.total_masuk, kelas: 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30', teks: 'text-emerald-600 dark:text-emerald-300' },
-        { label: 'Total Keluar', value: buku.total_keluar, kelas: 'bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/30', teks: 'text-red-600 dark:text-red-300' },
+        { label: 'Total Masuk', value: buku.total_masuk, kelas: 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30', teks: 'text-emerald-600 dark:text-emerald-300', arah: 'masuk', cincin: 'ring-2 ring-emerald-400' },
+        { label: 'Total Keluar', value: buku.total_keluar, kelas: 'bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/30', teks: 'text-red-600 dark:text-red-300', arah: 'keluar', cincin: 'ring-2 ring-red-400' },
         { label: 'Saldo Akhir Periode', value: buku.saldo_akhir, kelas: 'bg-blue-50 dark:bg-blue-500/10 border-blue-200 dark:border-blue-500/30', teks: 'text-blue-600 dark:text-blue-300' },
     ] : []
+    // Klik kartu Total Masuk/Keluar → saring arah; klik lagi → lepas saringan.
+    const saringArah = (nilai: 'masuk' | 'keluar') => { setArah(a => (a === nilai ? '' : nilai)); setCurrentPage(1) }
 
     return (
         <div className="flex flex-col gap-4">
@@ -281,12 +298,27 @@ export default function BukuKasTab({ opsiKategori, bolehSaldoAwal, cariAwal, tan
 
                 {buku && (
                     <div className="grid grid-cols-2 gap-3 px-4 py-3 lg:grid-cols-4">
-                        {petak.map(p => (
-                            <div key={p.label} className={`rounded-lg p-3 border ${p.kelas}`}>
-                                <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{p.label}</p>
-                                <p className={`font-bold text-base mt-1 tabular-nums ${p.teks}`}>{formatRupiah(p.value)}</p>
-                            </div>
-                        ))}
+                        {petak.map(p => {
+                            const isi = (
+                                <>
+                                    <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{p.label}</p>
+                                    <p className={`font-bold text-base mt-1 tabular-nums ${p.teks}`}>{formatRupiah(p.value)}</p>
+                                    {p.arah && (
+                                        <p className="text-[11px] text-gray-400 mt-0.5">
+                                            {arah === p.arah ? 'Disaring · klik untuk lepas' : 'Klik untuk lihat transaksinya'}
+                                        </p>
+                                    )}
+                                </>
+                            )
+                            return p.arah ? (
+                                <button key={p.label} type="button" onClick={() => saringArah(p.arah!)}
+                                    className={`text-left rounded-lg p-3 border transition hover:shadow-sm hover:brightness-[0.98] ${p.kelas} ${arah === p.arah ? p.cincin : ''}`}>
+                                    {isi}
+                                </button>
+                            ) : (
+                                <div key={p.label} className={`rounded-lg p-3 border ${p.kelas}`}>{isi}</div>
+                            )
+                        })}
                     </div>
                 )}
 
@@ -313,8 +345,8 @@ export default function BukuKasTab({ opsiKategori, bolehSaldoAwal, cariAwal, tan
                 onClose={() => setHapusTarget(null)} onCancel={() => setHapusTarget(null)} onConfirm={handleHapus}>
                 <p className="text-sm">
                     {hapusTarget?.jenis === 'saldo_awal'
-                        ? <>Saldo awal sebesar <span className="font-semibold">{formatRupiah(hapusTarget?.nominal)}</span> akan dihapus dan saldo kas kecil berkurang.</>
-                        : <>Pengeluaran <span className="font-semibold">{hapusTarget?.nomor_transaksi}</span> sebesar <span className="font-semibold">{formatRupiah(hapusTarget?.nominal)}</span> akan dihapus dan saldo kas kecil dikembalikan.</>}
+                        ? <>Saldo awal sebesar <span className="font-semibold">{formatRupiah(hapusTarget?.nominal)}</span> akan dihapus dan saldo petty cash berkurang.</>
+                        : <>Pengeluaran <span className="font-semibold">{hapusTarget?.nomor_transaksi}</span> sebesar <span className="font-semibold">{formatRupiah(hapusTarget?.nominal)}</span> akan dihapus dan saldo petty cash dikembalikan.</>}
                     {' '}Tindakan ini tidak dapat dibatalkan.
                 </p>
             </ConfirmDialog>

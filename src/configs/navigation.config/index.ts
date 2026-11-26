@@ -231,7 +231,7 @@ const navigationConfig: NavigationTree[] = [
         subMenu: [],
     },
     {
-        key: 'arus-kas', path: '/arus-kas', title: 'Arus Kas',
+        key: 'arus-kas', path: '/arus-kas', title: 'Kas Bank',
         translateKey: 'nav.arusKas', icon: 'wallet',
         type: NAV_ITEM_TYPE_ITEM,
         authority: ['dispatcher', 'keuangan', 'manager', 'superadmin', 'admin'],

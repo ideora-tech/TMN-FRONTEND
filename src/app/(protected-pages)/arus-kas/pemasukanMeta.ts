@@ -1,6 +1,5 @@
-import { KategoriPemasukan } from '@/services/arusKas.service'
-
-export const KATEGORI_PEMASUKAN_META: Record<KategoriPemasukan, { label: string; tag: string }> = {
+/** Warna tag kategori bawaan. Kategori buatan pengguna (master) memakai TAG_KATEGORI_LAIN. */
+export const KATEGORI_PEMASUKAN_META: Record<string, { label: string; tag: string }> = {
     pendapatan_jasa: {
         label: 'Pendapatan Jasa',
         tag: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300',
@@ -22,6 +21,15 @@ export const KATEGORI_PEMASUKAN_META: Record<KategoriPemasukan, { label: string;
         tag: 'bg-gray-100 text-gray-600 dark:bg-gray-500/20 dark:text-gray-300',
     },
 }
+
+export const TAG_KATEGORI_LAIN = 'bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300'
+
+export const tagKategoriPemasukan = (kode: string | null | undefined) =>
+    (kode && KATEGORI_PEMASUKAN_META[kode]?.tag) || TAG_KATEGORI_LAIN
+
+/** Label: utamakan nama dari master (dikirim backend), lalu label bawaan, lalu kodenya. */
+export const labelKategoriPemasukan = (kode: string | null | undefined, labelServer?: string | null) =>
+    labelServer || (kode ? KATEGORI_PEMASUKAN_META[kode]?.label ?? kode.replace(/_/g, ' ') : '')
 
 export const INVOICE_TAG = 'bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300'
 

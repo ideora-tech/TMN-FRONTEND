@@ -85,7 +85,7 @@ export default function PengeluaranForm({ mode, initial }: { mode: 'baru' | 'edi
             } else {
                 await kasKecilService.createPengeluaran(payload, bukti)
             }
-            toast.push(<Notification type="success" title={mode === 'edit' ? 'Pengeluaran berhasil diperbarui' : 'Pengeluaran kas kecil berhasil dicatat'} />)
+            toast.push(<Notification type="success" title={mode === 'edit' ? 'Pengeluaran berhasil diperbarui' : 'Pengeluaran petty cash berhasil dicatat'} />)
             router.push(ROUTES.KAS_KECIL)
         } catch (err) {
             setErrors(prev => ({ ...prev, ...errorPerField(err) }))
@@ -103,10 +103,10 @@ export default function PengeluaranForm({ mode, initial }: { mode: 'baru' | 'edi
                 </button>
                 <div>
                     <h3 className="font-bold">
-                        {mode === 'edit' ? `Edit Pengeluaran ${initial?.nomor_transaksi ?? ''}` : 'Catat Pengeluaran Kas Kecil'}
+                        {mode === 'edit' ? `Edit Pengeluaran ${initial?.nomor_transaksi ?? ''}` : 'Catat Pengeluaran Petty Cash'}
                     </h3>
                     <p className="text-gray-500 text-sm mt-0.5">
-                        Pengeluaran tunai dari kas kecil — langsung mengurangi saldo
+                        Pengeluaran tunai dari petty cash — langsung mengurangi saldo
                         {ringkasan && <> (saldo saat ini <span className="font-semibold">{formatRupiah(ringkasan.saldo)}</span>)</>}
                     </p>
                 </div>

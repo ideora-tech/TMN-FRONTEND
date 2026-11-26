@@ -13,7 +13,9 @@ import type { PengisianKasKecil } from './kasKecil.service'
 export type StatusPengajuan = 'diajukan' | 'dicek' | 'menunggu_approval' | 'disetujui' | 'siap_transfer' | 'ditolak' | 'ditransfer'
 export type StatusApproval = 'menunggu' | 'disetujui' | 'ditolak'
 export type KeputusanApproval = 'setuju' | 'tolak'
-export type KategoriPengajuan = 'uang_jalan' | 'legalitas' | 'perawatan' | 'sparepart' | 'penggajian' | 'pembelian_aset' | 'pembayaran_pinjaman' | 'pembayaran_vendor' | 'pengadaan' | 'kasbon' | 'pengisian_kas_kecil' | 'tambal_ban' | 'cuci_mobil' | 'lainnya'
+/** Kategori sistem; kategori manual dari master Kategori Pengajuan berupa kode string lain. */
+export type KategoriPengajuanSistem = 'uang_jalan' | 'legalitas' | 'perawatan' | 'sparepart' | 'penggajian' | 'pembelian_aset' | 'pembayaran_pinjaman' | 'pembayaran_vendor' | 'pengadaan' | 'kasbon' | 'pengisian_kas_kecil' | 'tambal_ban' | 'cuci_mobil' | 'lainnya'
+export type KategoriPengajuan = KategoriPengajuanSistem | (string & {})
 export type ArahArusKas = 'masuk' | 'keluar'
 export type SumberArusKas =
     | 'faktur'
@@ -21,12 +23,8 @@ export type SumberArusKas =
     | 'pembayaran_vendor'
     | 'pemasukan_manual'
 
-export type KategoriPemasukan =
-    | 'pendapatan_jasa'
-    | 'penjualan_aset'
-    | 'pengembalian_dana'
-    | 'modal_pinjaman'
-    | 'lainnya'
+/** Kode kategori pemasukan dari master Kategori Pemasukan. */
+export type KategoriPemasukan = string
 
 export interface RiwayatPengajuanKeuangan {
     status: string
@@ -67,6 +65,8 @@ export interface ApprovalProgress {
 export interface PengajuanPengeluaran {
     id_pengajuan: string
     id_perusahaan: string
+    /** Nama kategori (master Kategori Pengajuan / sistem) dari backend. */
+    label_kategori?: string
     id_trip: string | null
     id_perawatan: string | null
     id_armada_perawatan?: string | null
@@ -77,6 +77,8 @@ export interface PengajuanPengeluaran {
     id_uang_jalan?: string | null
     id_kasbon?: string | null
     id_pengisian_kas_kecil?: string | null
+    /** rekening = transfer bank (pengisian kas kecil & histori lama), kas_kecil = dibayar dari Kas Kecil */
+    sumber_dana?: 'rekening' | 'kas_kecil'
     id_pengeluaran_supir?: string | null
     id_supir: string | null
     id_proyek: string | null
@@ -125,6 +127,8 @@ export interface TransaksiArusKas {
     arah: ArahArusKas
     sumber: SumberArusKas
     kategori: KategoriPengajuan | KategoriPemasukan | null
+    /** Nama kategori pemasukan manual (dari master); null untuk sumber lain. */
+    label_kategori: string | null
     nominal: number
     referensi: ReferensiTransaksi
     keterangan: string | null
@@ -136,10 +140,18 @@ export interface RingkasanArusKas {
     total_pemasukan: number
     total_pengeluaran: number
     netto: number
+    saldo_awal: number
+    saldo_akhir: number
+}
+
+export interface SaldoAwalBank {
+    tanggal: string
+    nominal: number
 }
 
 export interface ArusKasRekap {
     ringkasan: RingkasanArusKas
+    saldo_awal_bank: SaldoAwalBank | null
     transaksi: TransaksiArusKas[]
 }
 
@@ -148,6 +160,7 @@ export interface PemasukanRow {
     id: string
     nomor: string
     kategori: KategoriPemasukan | null
+    label_kategori: string | null
     tanggal: string
     nominal: number
     sumber_dana: string | null
@@ -288,12 +301,13 @@ export const arusKasService = {
         )
     },
 
-    async listPengajuan(status?: StatusPengajuan, opsi: { search?: string; kategori?: string } = {}) {
+    async listPengajuan(status?: StatusPengajuan, opsi: { search?: string; kategori?: string; sumberDana?: 'rekening' } = {}) {
         const { data } = await axios.get(API_ENDPOINTS.ARUS_KAS_PENGAJUAN, {
             params: {
                 status: status || undefined,
                 search: opsi.search || undefined,
                 kategori: opsi.kategori || undefined,
+                sumber_dana: opsi.sumberDana || undefined,
             },
         })
         return data.data as PengajuanPengeluaran[]
@@ -406,5 +420,14 @@ export const arusKasService = {
 
     async deletePemasukan(id: string) {
         await axios.delete(API_ENDPOINTS.ARUS_KAS_PEMASUKAN_DETAIL(id))
+    },
+
+    async simpanSaldoAwalBank(payload: SaldoAwalBank) {
+        const { data } = await axios.put(API_ENDPOINTS.ARUS_KAS_SALDO_AWAL_BANK, payload)
+        return data.data as SaldoAwalBank
+    },
+
+    async hapusSaldoAwalBank() {
+        await axios.delete(API_ENDPOINTS.ARUS_KAS_SALDO_AWAL_BANK)
     },
 }

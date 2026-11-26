@@ -344,6 +344,12 @@ export const API_ENDPOINTS = {
     // Jenis Kendaraan
     JENIS_KENDARAAN:        '/api/proxy/jenis-kendaraan',
     JENIS_KENDARAAN_DETAIL: (id: string) => `/api/proxy/jenis-kendaraan/${id}`,
+    KATEGORI_PENGAJUAN:         '/api/proxy/kategori-pengajuan',
+    KATEGORI_PENGAJUAN_OPSI:    '/api/proxy/kategori-pengajuan/opsi',
+    KATEGORI_PENGAJUAN_DETAIL:  (id: string) => `/api/proxy/kategori-pengajuan/${id}`,
+    KATEGORI_PEMASUKAN:         '/api/proxy/kategori-pemasukan',
+    KATEGORI_PEMASUKAN_OPSI:    '/api/proxy/kategori-pemasukan/opsi',
+    KATEGORI_PEMASUKAN_DETAIL:  (id: string) => `/api/proxy/kategori-pemasukan/${id}`,
     TIPE_PEMBAYARAN:            '/api/proxy/tipe-pembayaran',
     TIPE_PEMBAYARAN_OPSI_AKTIF: '/api/proxy/tipe-pembayaran/opsi-aktif',
     TIPE_PEMBAYARAN_DETAIL:     (id: string) => `/api/proxy/tipe-pembayaran/${id}`,
@@ -533,6 +539,7 @@ export const API_ENDPOINTS = {
 
     // Pemasukan
     ARUS_KAS_PEMASUKAN:        '/api/proxy/arus-kas/pemasukan',
+    ARUS_KAS_SALDO_AWAL_BANK:  '/api/proxy/arus-kas/saldo-awal-bank',
     ARUS_KAS_PEMASUKAN_DETAIL: (id: string) => `/api/proxy/arus-kas/pemasukan/${id}`,
 
     // Approval Keuangan

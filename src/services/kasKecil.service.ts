@@ -6,7 +6,8 @@ import type { PengajuanKeuanganInfo, StatusPengajuan } from './arusKas.service'
 
 export type StatusPengisianKasKecil = 'menunggu_approval' | 'menunggu_transfer' | 'ditolak' | 'selesai'
 export type ArahKasKecil = 'masuk' | 'keluar'
-export type JenisTransaksiKasKecil = 'pengisian' | 'saldo_awal' | 'pengeluaran'
+/** pembayaran = pengajuan / invoice vendor yang dibayar dari kas kecil lewat Proses Pembayaran */
+export type JenisTransaksiKasKecil = 'pengisian' | 'saldo_awal' | 'pengeluaran' | 'pembayaran'
 
 export interface PengisianKasKecil {
     id_pengisian: string
@@ -46,6 +47,9 @@ export interface TransaksiKasKecil {
     url_bukti: string | null
     id_pengisian: string | null
     nomor_pengisian: string | null
+    id_pengajuan?: string | null
+    nomor_pengajuan?: string | null
+    id_pembayaran_vendor?: string | null
     saldo: number | null
     dicatat_oleh: string | null
     bisa_diubah: boolean

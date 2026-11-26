@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import dayjs from 'dayjs'
-import { Card, Button, Tag, Tooltip, Spinner, toast, Notification } from '@/components/ui'
+import { Alert, Card, Button, Tag, Tooltip, Spinner, toast, Notification } from '@/components/ui'
 import Select from '@/components/ui/Select'
 import DatePicker from '@/components/ui/DatePicker'
 import DataTable from '@/components/shared/DataTable'
@@ -14,7 +14,6 @@ import {
     arusKasService,
     ArahArusKas,
     ArusKasRekap,
-    KategoriPemasukan,
     KategoriPengajuan,
     PengajuanPengeluaran,
     SumberArusKas,
@@ -22,13 +21,16 @@ import {
 } from '@/services/arusKas.service'
 import DetailPengajuanDialog from './DetailPengajuanDialog'
 import DetailTransaksiDialog, { DetailTransaksi } from './DetailTransaksiDialog'
-import { KATEGORI_PEMASUKAN_META, PEMASUKAN_MANUAL_TAG } from './pemasukanMeta'
+import { PEMASUKAN_MANUAL_TAG, labelKategoriPemasukan, tagKategoriPemasukan } from './pemasukanMeta'
+import KartuRingkasan from './KartuRingkasan'
+import SaldoAwalBankDialog from './SaldoAwalBankDialog'
+import useCurrentSession from '@/utils/hooks/useCurrentSession'
 
 type Option = { value: string; label: string }
 
 const SUMBER_META: Record<SumberArusKas, { label: string; tag: string; route?: (id: string) => string }> = {
     faktur: {
-        label: 'Invoice',
+        label: 'Pembayaran Klien',
         tag: 'bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300',
         route: id => ROUTES.FAKTUR_DETAIL(id),
     },
@@ -91,7 +93,7 @@ const KATEGORI_TAG_META: Record<KategoriPengajuan, { label: string; tag: string 
         tag: 'bg-pink-100 text-pink-600 dark:bg-pink-500/20 dark:text-pink-300',
     },
     pengisian_kas_kecil: {
-        label: 'Pengisian Kas Kecil',
+        label: 'Pengisian Petty Cash',
         tag: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300',
     },
     tambal_ban: {
@@ -133,6 +135,11 @@ export default function RekapTab() {
     const [detailPengajuan, setDetailPengajuan] = useState<PengajuanPengeluaran | null>(null)
     const [detailTransaksi, setDetailTransaksi] = useState<DetailTransaksi | null>(null)
     const [logLoadingId, setLogLoadingId] = useState<string | null>(null)
+    const [aturSaldoAwal, setAturSaldoAwal] = useState(false)
+
+    const { session } = useCurrentSession()
+    const authority = ((session?.user?.authority ?? []) as string[]).map(a => a.toLowerCase())
+    const bolehAturSaldoAwal = ['keuangan', 'superadmin'].some(role => authority.includes(role))
 
     const bukaLog = async (t: TransaksiArusKas) => {
         if (t.sumber === 'pengajuan_pengeluaran' && t.referensi.id) {
@@ -148,7 +155,7 @@ export default function RekapTab() {
         }
         const meta = SUMBER_META[t.sumber]
         const kategoriLabel = t.sumber === 'pemasukan_manual' && t.kategori
-            ? KATEGORI_PEMASUKAN_META[t.kategori as KategoriPemasukan].label
+            ? labelKategoriPemasukan(t.kategori, t.label_kategori)
             : null
         setDetailTransaksi({
             tanggal: t.tanggal,
@@ -223,13 +230,17 @@ export default function RekapTab() {
             cell: ({ row }) => {
                 const t = row.original
                 if (t.sumber === 'pengajuan_pengeluaran' && t.kategori) {
-                    const km = (KATEGORI_TAG_META as Partial<typeof KATEGORI_TAG_META>)[t.kategori as KategoriPengajuan]
+                    const meta = (KATEGORI_TAG_META as Partial<typeof KATEGORI_TAG_META>)[t.kategori as KategoriPengajuan]
                         ?? { label: t.kategori.replace(/_/g, ' '), tag: KATEGORI_TAG_META.lainnya.tag }
+                    const km = { ...meta, label: t.label_kategori || meta.label }
                     return <Tag className={`text-xs font-semibold ${km.tag}`}>{km.label}</Tag>
                 }
                 if (t.sumber === 'pemasukan_manual' && t.kategori) {
-                    const km = KATEGORI_PEMASUKAN_META[t.kategori as KategoriPemasukan]
-                    return <Tag className={`text-xs font-semibold ${km.tag}`}>{km.label}</Tag>
+                    return (
+                        <Tag className={`text-xs font-semibold ${tagKategoriPemasukan(t.kategori)}`}>
+                            {labelKategoriPemasukan(t.kategori, t.label_kategori)}
+                        </Tag>
+                    )
                 }
                 const meta = SUMBER_META[t.sumber]
                 return <Tag className={`text-xs font-semibold ${meta.tag}`}>{meta.label}</Tag>
@@ -329,26 +340,39 @@ export default function RekapTab() {
                     <p className="text-gray-400 text-sm py-10 text-center">Tidak ada transaksi pada periode ini</p>
                 ) : (
                     <>
-                        <div className="flex flex-wrap gap-3 px-4 py-3">
-                            <div className="rounded-lg p-3 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 min-w-[180px]">
-                                <p className="text-xs font-medium text-emerald-500 dark:text-emerald-400 uppercase tracking-wide">Total Pemasukan</p>
-                                <p className="font-bold text-base text-emerald-600 dark:text-emerald-300 mt-1">
-                                    {formatRupiah(rekap.ringkasan.total_pemasukan)}
-                                </p>
+                        {!rekap.saldo_awal_bank && (
+                            <div className="px-4 pt-3">
+                                <Alert type="warning" showIcon>
+                                    Saldo awal bank belum diatur — saldo dihitung dari nol, jadi bisa tidak sesuai rekening koran.
+                                    {bolehAturSaldoAwal && (
+                                        <> <button type="button" className="font-semibold underline" onClick={() => setAturSaldoAwal(true)}>Atur sekarang</button></>
+                                    )}
+                                </Alert>
                             </div>
-                            <div className="rounded-lg p-3 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 min-w-[180px]">
-                                <p className="text-xs font-medium text-red-500 dark:text-red-400 uppercase tracking-wide">Total Pengeluaran</p>
-                                <p className="font-bold text-base text-red-600 dark:text-red-300 mt-1">
-                                    {formatRupiah(rekap.ringkasan.total_pengeluaran)}
-                                </p>
-                            </div>
-                            <div className="rounded-lg p-3 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 min-w-[180px]">
-                                <p className="text-xs font-medium text-blue-500 dark:text-blue-400 uppercase tracking-wide">Netto</p>
-                                <p className="font-bold text-base text-blue-600 dark:text-blue-300 mt-1">
-                                    {formatRupiah(rekap.ringkasan.netto)}
-                                </p>
-                            </div>
-                        </div>
+                        )}
+                        <KartuRingkasan items={[
+                            {
+                                label: 'Saldo Awal', nilai: rekap.ringkasan.saldo_awal, warna: 'gray',
+                                catatan: rekap.saldo_awal_bank
+                                    ? `per ${dayjs(dari).format('DD/MM/YYYY')} · dasar ${dayjs(rekap.saldo_awal_bank.tanggal).format('DD/MM/YYYY')}`
+                                    : `per ${dayjs(dari).format('DD/MM/YYYY')}`,
+                                aksi: bolehAturSaldoAwal ? (
+                                    <button type="button" onClick={() => setAturSaldoAwal(true)}
+                                        className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                                        Atur
+                                    </button>
+                                ) : undefined,
+                            },
+                            {
+                                label: 'Total Pemasukan', nilai: rekap.ringkasan.total_pemasukan, warna: 'emerald',
+                                aktif: arah === 'masuk', onClick: () => setArah(a => (a === 'masuk' ? '' : 'masuk')),
+                            },
+                            {
+                                label: 'Total Pengeluaran', nilai: rekap.ringkasan.total_pengeluaran, warna: 'red',
+                                aktif: arah === 'keluar', onClick: () => setArah(a => (a === 'keluar' ? '' : 'keluar')),
+                            },
+                            { label: 'Saldo Akhir', nilai: rekap.ringkasan.saldo_akhir, warna: 'blue', catatan: `per ${dayjs(sampai).format('DD/MM/YYYY')}` },
+                        ]} />
 
                         {transaksi.length === 0 ? (
                             <p className="text-gray-400 text-sm py-10 text-center">Tidak ada transaksi yang cocok dengan filter</p>
@@ -367,6 +391,8 @@ export default function RekapTab() {
             </Card>
             <DetailPengajuanDialog pengajuan={detailPengajuan} onClose={() => setDetailPengajuan(null)} readOnly />
             <DetailTransaksiDialog transaksi={detailTransaksi} onClose={() => setDetailTransaksi(null)} />
+            <SaldoAwalBankDialog isOpen={aturSaldoAwal} saldoAwal={rekap?.saldo_awal_bank ?? null}
+                onClose={() => setAturSaldoAwal(false)} onSaved={fetchRekap} />
         </div>
     )
 }

@@ -15,6 +15,7 @@ import { invoiceVendorService, RingkasanKontrakVendor, TripSiapTagihVendor } fro
 import { Vendor, KontrakVendor } from '@/services/vendor.service'
 import { armadaVendorService, ArmadaVendor } from '@/services/armadaVendor.service'
 import { tipePembayaranService, TipePembayaran } from '@/services/tipe-pembayaran.service'
+import BiayaTambahanInput, { BarisBiaya, biayaBelumLengkap, kePayloadBiaya, totalBiaya } from '../BiayaTambahanInput'
 
 const MEKANISME_LABEL: Record<string, string> = {
     unit_only: 'Unit Only', unit_driver: 'Unit + Driver', full: 'All In',
@@ -30,6 +31,7 @@ export default function InvoiceVendorBaruPage() {
         periode_dari: '', periode_sampai: '',
         dpp: '', ppn: '', pph: '', keterangan: '',
     })
+    const [biaya, setBiaya] = useState<BarisBiaya[]>([])
     const [jatuhTempoManual, setJatuhTempoManual] = useState(false)
     const [loading, setLoading] = useState(false)
     const [errors, setErrors]   = useState<Record<string, string>>({})
@@ -217,7 +219,7 @@ export default function InvoiceVendorBaruPage() {
         })
     }
 
-    const total = Math.max((Number(form.dpp) || 0) + (Number(form.ppn) || 0) - (Number(form.pph) || 0), 0)
+    const total = Math.max((Number(form.dpp) || 0) + (Number(form.ppn) || 0) - (Number(form.pph) || 0), 0) + totalBiaya(biaya)
 
     const validate = () => {
         const e: Record<string, string> = {}
@@ -225,6 +227,7 @@ export default function InvoiceVendorBaruPage() {
         if (mode === 'trip' && !form.id_kontrak_vendor) e.id_kontrak_vendor = 'Kontrak wajib dipilih untuk mode Berdasarkan Trip'
         if (!form.nomor_invoice.trim()) e.nomor_invoice = 'Nomor invoice wajib diisi'
         if (!form.tanggal_invoice) e.tanggal_invoice = 'Tanggal invoice wajib diisi'
+        if (biayaBelumLengkap(biaya)) e.biaya_tambahan = 'Lengkapi nama dan nominal setiap biaya tambahan'
         if (!form.dpp) e.dpp = 'DPP wajib diisi'
         else if (pesanMelebihiKontrak) e.dpp = pesanMelebihiKontrak
         setErrors(e)
@@ -256,6 +259,7 @@ export default function InvoiceVendorBaruPage() {
                 dpp: Number(form.dpp),
                 ppn: form.ppn ? Number(form.ppn) : 0,
                 pph: form.pph ? Number(form.pph) : 0,
+                biaya_tambahan: kePayloadBiaya(biaya),
                 keterangan: form.keterangan.trim() || null,
                 ...(mode === 'trip' && tripIdsChecked.length > 0 ? { trip_ids: tripIdsChecked } : {}),
             })
@@ -545,8 +549,11 @@ export default function InvoiceVendorBaruPage() {
                                 value={form.pph ? formatNum(Number(form.pph)) : ''} />
                         </div>
                     </FormItem>
+                    <div className="sm:col-span-2">
+                        <BiayaTambahanInput value={biaya} onChange={setBiaya} />
+                    </div>
                     <div className="sm:col-span-2 flex items-center justify-between rounded-lg bg-gray-50 dark:bg-gray-800 px-4 py-3 mb-4">
-                        <span className="text-sm font-medium text-gray-500 dark:text-gray-400">Total (DPP + PPN - PPh)</span>
+                        <span className="text-sm font-medium text-gray-500 dark:text-gray-400">Total (DPP + PPN − PPh + Biaya Tambahan)</span>
                         <span className="font-bold text-lg tabular-nums">{formatRupiah(total)}</span>
                     </div>
                     <div className="sm:col-span-2">

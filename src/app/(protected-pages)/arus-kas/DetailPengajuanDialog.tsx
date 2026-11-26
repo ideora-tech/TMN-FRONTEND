@@ -13,7 +13,7 @@ import {
     PengajuanPengeluaran,
 } from '@/services/arusKas.service'
 import RincianSumberPengajuan from './RincianSumberPengajuan'
-import { KATEGORI_LABEL, MAKS_ALASAN_TOLAK, PENERIMA_LABEL, STATUS_LABEL, STATUS_TAG } from './pengajuanMeta'
+import { labelKategoriPengajuan, MAKS_ALASAN_TOLAK, PENERIMA_LABEL, STATUS_LABEL, STATUS_TAG } from './pengajuanMeta'
 
 const LABEL_CLASS = 'text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1'
 const VALUE_CLASS = 'text-sm font-medium text-gray-800 dark:text-gray-200'
@@ -53,7 +53,7 @@ function BadgeSumber({ p }: { p: PengajuanPengeluaran }) {
         return (
             <a href={ROUTES.KAS_KECIL_PENGISIAN_DETAIL(p.id_pengisian_kas_kecil)} target="_blank" rel="noreferrer" className="w-fit">
                 <Tag className="text-[10px] font-semibold inline-flex items-center gap-1 bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300 cursor-pointer hover:opacity-80">
-                    Dari Kas Kecil <HiOutlineExternalLink className="text-xs" />
+                    Dari Petty Cash <HiOutlineExternalLink className="text-xs" />
                 </Tag>
             </a>
         )
@@ -215,7 +215,7 @@ export default function DetailPengajuanDialog({ pengajuan, onClose, onRefresh, r
                         <div>
                             <p className={LABEL_CLASS}>Kategori</p>
                             <div className="flex items-center gap-2">
-                                <p className={VALUE_CLASS}>{KATEGORI_LABEL[p.kategori]}</p>
+                                <p className={VALUE_CLASS}>{labelKategoriPengajuan(p.kategori, p.label_kategori)}</p>
                                 <BadgeSumber p={p} />
                             </div>
                         </div>

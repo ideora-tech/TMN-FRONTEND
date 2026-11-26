@@ -377,7 +377,7 @@ export default function KasbonDetailPage() {
                                         <td className="py-2.5 px-4">
                                             <div className="flex flex-col">
                                                 <span>{p.sumber === 'payroll' ? `Periode ${p.nama_periode ?? '—'}` : (p.keterangan ?? '—')}</span>
-                                                {p.tercatat_pemasukan && <span className="text-xs text-gray-400">Tercatat sebagai pemasukan di Arus Kas</span>}
+                                                {p.tercatat_pemasukan && <span className="text-xs text-gray-400">Tercatat sebagai pemasukan di Kas Bank</span>}
                                             </div>
                                         </td>
                                         <td className="py-2.5 px-4 text-right tabular-nums font-semibold whitespace-nowrap">{formatRupiah(p.nominal)}</td>
@@ -464,7 +464,7 @@ export default function KasbonDetailPage() {
                     </FormItem>
                     <Checkbox checked={catatPemasukan}
                         onChange={(checked: boolean) => { setCatatPemasukan(checked); setErrorBayar(p => ({ ...p, keterangan: undefined })) }}>
-                        Catat sebagai pemasukan kas di Arus Kas
+                        Catat sebagai pemasukan di Kas Bank
                     </Checkbox>
                     <p className="text-xs text-gray-400 mt-1 ml-6">Hilangkan centang bila tidak ada uang masuk, misalnya pemutihan atau koreksi — keterangan jadi wajib.</p>
                     <div className="flex justify-end gap-2 mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
@@ -523,7 +523,7 @@ export default function KasbonDetailPage() {
                 onClose={() => setHapusBayar(null)} onCancel={() => setHapusBayar(null)} onConfirm={handleHapusBayar}>
                 <p className="text-sm">
                     Pelunasan <span className="font-semibold">{formatRupiah(hapusBayar?.nominal)}</span> akan dihapus dan sisa kasbon bertambah kembali.
-                    {hapusBayar?.tercatat_pemasukan ? ' Catatan pemasukannya di Arus Kas ikut dihapus.' : ''}
+                    {hapusBayar?.tercatat_pemasukan ? ' Catatan pemasukannya di Kas Bank ikut dihapus.' : ''}
                 </p>
             </ConfirmDialog>
 

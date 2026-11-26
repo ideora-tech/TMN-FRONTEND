@@ -18,7 +18,7 @@ export default function PengeluaranKasKecilEditPage() {
         kasKecilService.getTransaksi(id)
             .then(data => {
                 if (!data.bisa_diubah) {
-                    toast.push(<Notification type="warning" title="Hanya pengeluaran kas kecil yang bisa diedit" />)
+                    toast.push(<Notification type="warning" title="Hanya pengeluaran petty cash yang bisa diedit" />)
                     router.replace(ROUTES.KAS_KECIL)
                     return
                 }
@@ -34,7 +34,7 @@ export default function PengeluaranKasKecilEditPage() {
         if (!gagalMuat) return null
         return (
             <Card>
-                <p className="text-sm text-gray-500 mb-4">Transaksi kas kecil tidak ditemukan atau Anda tidak punya akses.</p>
+                <p className="text-sm text-gray-500 mb-4">Transaksi petty cash tidak ditemukan atau Anda tidak punya akses.</p>
                 <Button type="button" variant="default" icon={<HiArrowLeft />} onClick={() => router.push(ROUTES.KAS_KECIL)}>Kembali</Button>
             </Card>
         )

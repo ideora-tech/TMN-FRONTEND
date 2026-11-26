@@ -10,27 +10,19 @@ import ConfirmDialog from '@/components/shared/ConfirmDialog'
 import UploadBerkas from '@/components/shared/UploadBerkas'
 import { HiOutlineEye, HiOutlinePencilAlt, HiOutlineTrash } from 'react-icons/hi'
 import DetailTransaksiDialog, { DetailTransaksi } from './DetailTransaksiDialog'
-import { KATEGORI_PEMASUKAN_META, INVOICE_TAG, PEMASUKAN_MANUAL_TAG } from './pemasukanMeta'
+import { INVOICE_TAG, PEMASUKAN_MANUAL_TAG, labelKategoriPemasukan, tagKategoriPemasukan } from './pemasukanMeta'
+import { kategoriPemasukanService, KategoriPemasukanMaster } from '@/services/kategoriPemasukan.service'
 import { parseApiError } from '@/utils/error.util'
 import { formatRupiah, formatNum } from '@/utils/formatNumber'
 import useCurrentSession from '@/utils/hooks/useCurrentSession'
 import { ROUTES } from '@/constants/route.constant'
 import { arusKasService, KategoriPemasukan, PemasukanRow } from '@/services/arusKas.service'
+import KartuRingkasan from './KartuRingkasan'
 
 type Option = { value: string; label: string }
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024
 
-const KATEGORI_KEYS = Object.keys(KATEGORI_PEMASUKAN_META) as KategoriPemasukan[]
-
-const FILTER_OPTIONS: Option[] = [
-    { value: '',        label: 'Semua' },
-    { value: 'invoice', label: 'Invoice' },
-    ...KATEGORI_KEYS.map(value => ({ value, label: KATEGORI_PEMASUKAN_META[value].label })),
-]
-
-const KATEGORI_OPTIONS: { value: KategoriPemasukan; label: string }[] =
-    KATEGORI_KEYS.map(value => ({ value, label: KATEGORI_PEMASUKAN_META[value].label }))
 
 type PemasukanForm = {
     kategori: KategoriPemasukan | ''
@@ -70,6 +62,22 @@ export default function PemasukanTab({ tambahTrigger = 0 }: { tambahTrigger?: nu
 
     const [deleteTarget, setDeleteTarget] = useState<PemasukanRow | null>(null)
     const [detailTarget, setDetailTarget] = useState<DetailTransaksi | null>(null)
+
+    // Kategori dari master Kategori Pemasukan: filter memakai semua, form hanya yang aktif.
+    const [masterKategori, setMasterKategori] = useState<KategoriPemasukanMaster[]>([])
+    useEffect(() => {
+        kategoriPemasukanService.opsi()
+            .then(o => setMasterKategori(o.kategori))
+            .catch(err => toast.push(<Notification type="danger" title={parseApiError(err)} />))
+    }, [])
+    const FILTER_OPTIONS: Option[] = [
+        { value: '',        label: 'Semua' },
+        { value: 'invoice', label: 'Pembayaran Klien' },
+        ...masterKategori.map(k => ({ value: k.kode, label: k.aktif ? k.nama : `${k.nama} (nonaktif)` })),
+    ]
+    const KATEGORI_OPTIONS: Option[] = masterKategori
+        .filter(k => k.aktif || k.kode === editTarget?.kategori)
+        .map(k => ({ value: k.kode, label: k.aktif ? k.nama : `${k.nama} (nonaktif)` }))
 
     const reqRef = useRef(0)
     const fetchData = useCallback(async () => {
@@ -163,9 +171,9 @@ export default function PemasukanTab({ tambahTrigger = 0 }: { tambahTrigger?: nu
         setDetailTarget({
             tanggal: p.tanggal,
             arah: 'masuk',
-            sumberLabel: p.jenis === 'invoice' ? 'Invoice' : 'Pemasukan Manual',
+            sumberLabel: p.jenis === 'invoice' ? 'Pembayaran Klien' : 'Pemasukan Manual',
             sumberTagClass: p.jenis === 'invoice' ? INVOICE_TAG : PEMASUKAN_MANUAL_TAG,
-            kategoriLabel: p.kategori ? KATEGORI_PEMASUKAN_META[p.kategori].label : null,
+            kategoriLabel: p.kategori ? labelKategoriPemasukan(p.kategori, p.label_kategori) : null,
             nomor: p.nomor,
             referensiHref: p.jenis === 'invoice' ? ROUTES.FAKTUR_DETAIL(p.id) : null,
             sumberDana: p.sumber_dana,
@@ -191,11 +199,10 @@ export default function PemasukanTab({ tambahTrigger = 0 }: { tambahTrigger?: nu
             cell: ({ row }) => {
                 const p = row.original
                 if (p.jenis === 'invoice') {
-                    return <Tag className={`text-xs font-semibold ${INVOICE_TAG}`}>Invoice</Tag>
+                    return <Tag className={`text-xs font-semibold ${INVOICE_TAG}`}>Pembayaran Klien</Tag>
                 }
-                const km = p.kategori ? KATEGORI_PEMASUKAN_META[p.kategori] : null
-                return km
-                    ? <Tag className={`text-xs font-semibold ${km.tag}`}>{km.label}</Tag>
+                return p.kategori
+                    ? <Tag className={`text-xs font-semibold ${tagKategoriPemasukan(p.kategori)}`}>{labelKategoriPemasukan(p.kategori, p.label_kategori)}</Tag>
                     : <Tag className={`text-xs font-semibold ${PEMASUKAN_MANUAL_TAG}`}>Pemasukan Manual</Tag>
             },
         },
@@ -265,6 +272,9 @@ export default function PemasukanTab({ tambahTrigger = 0 }: { tambahTrigger?: nu
         },
     ]
 
+    const totalKlien = list.filter(r => r.jenis === 'invoice').reduce((s, r) => s + Number(r.nominal), 0)
+    const totalLain  = list.filter(r => r.jenis === 'manual').reduce((s, r) => s + Number(r.nominal), 0)
+
     return (
         <div className="flex flex-col gap-4">
             <Card bodyClass="p-0">
@@ -288,6 +298,11 @@ export default function PemasukanTab({ tambahTrigger = 0 }: { tambahTrigger?: nu
                     </div>
                     {loading && <Spinner size={20} />}
                 </div>
+                <KartuRingkasan items={[
+                    { label: 'Total Pemasukan', nilai: totalKlien + totalLain, warna: 'emerald' },
+                    { label: 'Pembayaran Klien', nilai: totalKlien, warna: 'blue' },
+                    { label: 'Pemasukan Lain', nilai: totalLain, warna: 'gray' },
+                ]} />
                 <DataTable
                     columns={columns}
                     data={paged as unknown[]}
@@ -310,7 +325,7 @@ export default function PemasukanTab({ tambahTrigger = 0 }: { tambahTrigger?: nu
                                     placeholder="Pilih kategori..."
                                     options={KATEGORI_OPTIONS}
                                     value={KATEGORI_OPTIONS.find(o => o.value === form.kategori) ?? null}
-                                    onChange={opt => setForm(p => ({ ...p, kategori: ((opt as { value: KategoriPemasukan } | null)?.value) ?? '' }))}
+                                    onChange={opt => setForm(p => ({ ...p, kategori: ((opt as Option | null)?.value) ?? '' }))}
                                 />
                             </FormItem>
                             <FormItem label="Nominal" asterisk>

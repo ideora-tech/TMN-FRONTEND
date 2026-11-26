@@ -1,6 +1,6 @@
 import { KategoriPengajuan, StatusPengajuan, StatusApproval } from '@/services/arusKas.service'
 
-export const KATEGORI_LABEL: Record<KategoriPengajuan, string> = {
+export const KATEGORI_LABEL: Record<string, string> = {
     uang_jalan: 'Uang Jalan',
     legalitas:  'Legalitas',
     perawatan:  'Perawatan',
@@ -11,7 +11,7 @@ export const KATEGORI_LABEL: Record<KategoriPengajuan, string> = {
     pembayaran_vendor:   'Pembayaran Vendor',
     pengadaan:  'Pengadaan',
     kasbon:     'Kasbon',
-    pengisian_kas_kecil: 'Pengisian Kas Kecil',
+    pengisian_kas_kecil: 'Pengisian Petty Cash',
     tambal_ban: 'Tambal Ban',
     cuci_mobil: 'Cuci Mobil',
     lainnya:    'Lainnya',
@@ -45,9 +45,9 @@ export const STATUS_LABEL: Record<StatusPengajuan, string> = {
     dicek:             'Menunggu Persetujuan Transfer',
     menunggu_approval: 'Menunggu Approval',
     disetujui:         'Disetujui',
-    siap_transfer:     'Siap Transfer',
+    siap_transfer:     'Siap Dibayar',
     ditolak:           'Ditolak',
-    ditransfer:        'Ditransfer',
+    ditransfer:        'Dibayar',
 }
 
 export const STATUS_TAG: Record<StatusPengajuan, string> = {
@@ -73,3 +73,7 @@ export const STATUS_APPROVAL_TAG: Record<StatusApproval, string> = {
     disetujui: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-100',
     ditolak:   'bg-red-100 text-red-500 dark:bg-red-500/20 dark:text-red-100',
 }
+
+/** Nama kategori: utamakan label dari backend (master Kategori Pengajuan), lalu label sistem, lalu kodenya. */
+export const labelKategoriPengajuan = (kode: string | null | undefined, labelServer?: string | null) =>
+    labelServer || (kode ? KATEGORI_LABEL[kode] ?? kode.replace(/_/g, ' ') : '')

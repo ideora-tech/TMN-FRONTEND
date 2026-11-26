@@ -18,6 +18,7 @@ import axios from 'axios'
 import { parseApiError } from '@/utils/error.util'
 import { konsolidasiVendorService, KonsolidasiRekap } from '@/services/konsolidasiVendor.service'
 import { formatRupiah, formatNum } from '@/utils/formatNumber'
+import BiayaTambahanInput, { BarisBiaya, biayaBelumLengkap, kePayloadBiaya, totalBiaya } from '../BiayaTambahanInput'
 import { ROUTES } from '@/constants/route.constant'
 import { API_ENDPOINTS } from '@/constants/api.constant'
 import { invoiceVendorService, InvoiceVendor, PembayaranVendor, RingkasanKontrakVendor } from '@/services/invoice-vendor.service'
@@ -84,6 +85,7 @@ export default function InvoiceVendorDetailPage({ params }: { params: Promise<{ 
         dpp: '', ppn: '', pph: '', keterangan: '',
     })
     const [formErrors, setFormErrors] = useState<Record<string, string>>({})
+    const [biaya, setBiaya] = useState<BarisBiaya[]>([])
     const [saving, setSaving]         = useState(false)
     const [ppnPersen, setPpnPersen] = useState('')
     const [pphPersen, setPphPersen] = useState('')
@@ -219,12 +221,13 @@ export default function InvoiceVendorDetailPage({ params }: { params: Promise<{ 
         setForm(p => ({ ...p, pph: nominalDariPersen(p.dpp, pphPersen) }))
     }, [editing, form.dpp, pphPersen])
 
-    const totalEdit = Math.max((Number(form.dpp) || 0) + (Number(form.ppn) || 0) - (Number(form.pph) || 0), 0)
+    const totalEdit = Math.max((Number(form.dpp) || 0) + (Number(form.ppn) || 0) - (Number(form.pph) || 0), 0) + totalBiaya(biaya)
 
     const validateEdit = () => {
         const e: Record<string, string> = {}
         if (!form.nomor_invoice.trim()) e.nomor_invoice = 'Nomor invoice wajib diisi'
         if (!form.tanggal_invoice) e.tanggal_invoice = 'Tanggal invoice wajib diisi'
+        if (biayaBelumLengkap(biaya)) e.biaya_tambahan = 'Lengkapi nama dan nominal setiap biaya tambahan'
         if (!form.dpp) e.dpp = 'DPP wajib diisi'
         else if (pesanMelebihiKontrakEdit) e.dpp = pesanMelebihiKontrakEdit
         setFormErrors(e)
@@ -254,6 +257,7 @@ export default function InvoiceVendorDetailPage({ params }: { params: Promise<{ 
                 dpp: Number(form.dpp),
                 ppn: form.ppn ? Number(form.ppn) : 0,
                 pph: form.pph ? Number(form.pph) : 0,
+                biaya_tambahan: kePayloadBiaya(biaya),
                 keterangan: form.keterangan.trim() || null,
             })
             setData(updated)
@@ -373,6 +377,7 @@ export default function InvoiceVendorDetailPage({ params }: { params: Promise<{ 
     const mulaiEdit = () => {
         setPpnPersen(persenDariNominal(Number(data.dpp) || 0, Number(data.ppn) || 0))
         setPphPersen(persenDariNominal(Number(data.dpp) || 0, Number(data.pph) || 0))
+        setBiaya((data.biaya_tambahan ?? []).map(b => ({ nama: b.nama, nominal: String(Math.round(b.nominal)) })))
         setEditing(true)
     }
     const langkahAlur = LANGKAH_INVOICE_VENDOR[
@@ -540,6 +545,19 @@ export default function InvoiceVendorDetailPage({ params }: { params: Promise<{ 
                                 { label: 'DPP',    value: formatRupiah(data.dpp) },
                                 { label: 'PPN',    value: formatRupiah(data.ppn) },
                                 { label: 'PPh',    value: formatRupiah(data.pph) },
+                                ...((data.biaya_tambahan ?? []).length > 0 ? [{
+                                    label: 'Biaya Tambahan',
+                                    value: (
+                                        <div className="flex flex-col gap-0.5">
+                                            {(data.biaya_tambahan ?? []).map((b, i) => (
+                                                <span key={b.id_invoice_vendor_biaya ?? i} className="flex justify-between gap-4">
+                                                    <span>{b.nama}</span>
+                                                    <span className="tabular-nums">{formatRupiah(b.nominal)}</span>
+                                                </span>
+                                            ))}
+                                        </div>
+                                    ),
+                                }] : []),
                                 { label: 'Total',  value: <span className="font-bold">{formatRupiah(data.total)}</span> },
                                 { label: 'Keterangan', value: data.keterangan ?? <span className="text-gray-400">—</span> },
                                 ...(data.catatan_verifikasi ? [{
@@ -667,6 +685,9 @@ export default function InvoiceVendorDetailPage({ params }: { params: Promise<{ 
                                         value={form.pph ? formatNum(Number(form.pph)) : ''} />
                                 </div>
                             </FormItem>
+                            <div className="sm:col-span-2">
+                                <BiayaTambahanInput value={biaya} onChange={setBiaya} />
+                            </div>
                             <div className="flex items-center justify-between rounded-lg bg-gray-50 dark:bg-gray-800 px-4 py-3 mb-4 self-start">
                                 <span className="text-sm font-medium text-gray-500 dark:text-gray-400">Total</span>
                                 <span className="font-bold text-lg tabular-nums">{formatRupiah(totalEdit)}</span>
@@ -737,7 +758,7 @@ export default function InvoiceVendorDetailPage({ params }: { params: Promise<{ 
                 const kontrakOtomatis = rekapKonsolidasi.ringkasan.kontrak.filter(k => k.nilai_seharusnya != null)
                 const nilaiSeharusnya = kontrakOtomatis.reduce((acc, k) => acc + (k.nilai_seharusnya ?? 0), 0)
                 const adaOtomatis = kontrakOtomatis.length > 0
-                const selisih = data.total - nilaiSeharusnya
+                const selisih = data.total - (data.total_biaya_tambahan ?? 0) - nilaiSeharusnya
                 const cocok = adaOtomatis && Math.abs(selisih) < 1
                 return (
                     <Card>

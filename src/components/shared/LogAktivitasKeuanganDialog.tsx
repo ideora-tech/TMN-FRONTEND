@@ -21,9 +21,9 @@ export const PENGAJUAN_LABEL: Record<string, string> = {
     diajukan_ulang:    'Diajukan Ulang',
     disetujui_transfer: 'Disetujui — Persetujuan Transfer',
     ditolak_transfer:  'Ditolak — Persetujuan Transfer',
-    siap_transfer:     'Siap Transfer',
+    siap_transfer:     'Siap Dibayar',
     ditolak:           'Ditolak',
-    ditransfer:        'Sudah Ditransfer',
+    ditransfer:        'Sudah Dibayar',
 }
 
 export const PENGAJUAN_TAG: Record<string, string> = {

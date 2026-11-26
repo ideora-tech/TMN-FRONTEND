@@ -45,7 +45,7 @@ export default function SaldoAwalDialog({ isOpen, onClose, onTersimpan }: Props)
         setLoading(true)
         try {
             await kasKecilService.catatSaldoAwal({ tanggal, nominal: nilai, keterangan: keterangan.trim() || null })
-            toast.push(<Notification type="success" title="Saldo awal kas kecil berhasil dicatat" />)
+            toast.push(<Notification type="success" title="Saldo awal petty cash berhasil dicatat" />)
             onTersimpan(tanggal)
         } catch (err) {
             setErrors(prev => ({ ...prev, ...errorPerField(err) }))
@@ -57,9 +57,9 @@ export default function SaldoAwalDialog({ isOpen, onClose, onTersimpan }: Props)
 
     return (
         <Dialog isOpen={isOpen} width={480} onRequestClose={onClose} onClose={onClose}>
-            <h5 className="font-bold mb-1">Catat Saldo Awal Kas Kecil</h5>
+            <h5 className="font-bold mb-1">Catat Saldo Awal Petty Cash</h5>
             <p className="text-xs text-gray-400 mb-4">
-                Untuk uang tunai yang sudah ada di kas kecil sebelum memakai sistem. Hanya bisa dicatat sekali, sebelum ada
+                Untuk uang tunai yang sudah ada di petty cash sebelum memakai sistem. Hanya bisa dicatat sekali, sebelum ada
                 transaksi lain, dan tidak mengurangi rekening — penambahan dana berikutnya lewat tab Pengisian dari Rekening.
             </p>
             <form onSubmit={e => { e.preventDefault(); handleSubmit() }}>
@@ -74,7 +74,7 @@ export default function SaldoAwalDialog({ isOpen, onClose, onTersimpan }: Props)
                         onChange={e => { setNominal(angkaRupiah(e.target.value)); setErrors(p => ({ ...p, nominal: undefined })) }} />
                 </FormItem>
                 <FormItem label="Keterangan (opsional)" invalid={!!errors.keterangan} errorMessage={errors.keterangan}>
-                    <Input maxLength={255} placeholder="Contoh: Sisa kas kecil per akhir September" value={keterangan}
+                    <Input maxLength={255} placeholder="Contoh: Sisa petty cash per akhir September" value={keterangan}
                         onChange={e => setKeterangan(e.target.value)} />
                 </FormItem>
                 <div className="flex justify-end gap-2 mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">

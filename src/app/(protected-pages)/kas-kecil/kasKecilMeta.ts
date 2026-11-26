@@ -10,7 +10,7 @@ export const STATUS_PENGISIAN_LABEL: Record<StatusPengisianKasKecil, string> = {
     menunggu_approval: 'Menunggu Approval',
     menunggu_transfer: 'Menunggu Transfer',
     ditolak:           'Ditolak',
-    selesai:           'Diterima Kas Kecil',
+    selesai:           'Diterima Petty Cash',
 }
 
 export const STATUS_PENGISIAN_TAG: Record<StatusPengisianKasKecil, string> = {
@@ -24,6 +24,7 @@ export const JENIS_TRANSAKSI_TAG: Record<JenisTransaksiKasKecil, string> = {
     pengisian:   'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-100',
     saldo_awal:  'bg-gray-100 text-gray-600 dark:bg-gray-500/20 dark:text-gray-300',
     pengeluaran: 'bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-100',
+    pembayaran:  'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
 }
 
 export const MAKS_NOMINAL = 1_000_000_000

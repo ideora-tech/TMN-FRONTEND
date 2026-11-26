@@ -21,7 +21,7 @@ const BATAS_KATEGORI = 6
 const OPSI_SUMBER_DANA: Opsi[] = [
     { value: '', label: 'Semua Sumber Dana' },
     { value: 'rekening', label: 'Rekening' },
-    { value: 'kas_kecil', label: 'Kas Kecil' },
+    { value: 'kas_kecil', label: 'Petty Cash' },
 ]
 
 const TAG_SUMBER_DANA: Record<string, string> = {
@@ -115,11 +115,11 @@ export default function LaporanPengeluaranPage() {
             icon: <PiBankDuotone className="text-3xl text-indigo-500" />, bg: 'bg-indigo-50 dark:bg-indigo-500/10', text: 'text-indigo-600 dark:text-indigo-400',
         },
         {
-            label: 'Dibayar dari Kas Kecil', nilai: ringkasan.dari_kas_kecil, catatan: 'pengeluaran tunai harian',
+            label: 'Dibayar dari Petty Cash', nilai: ringkasan.dari_kas_kecil, catatan: 'pengeluaran tunai harian',
             icon: <PiPiggyBankDuotone className="text-3xl text-emerald-500" />, bg: 'bg-emerald-50 dark:bg-emerald-500/10', text: 'text-emerald-600 dark:text-emerald-400',
         },
         {
-            label: 'Pengisian Kas Kecil', nilai: ringkasan.mutasi_kas_kecil, catatan: 'pindah dana — tidak dihitung sebagai pengeluaran',
+            label: 'Pengisian Petty Cash', nilai: ringkasan.mutasi_kas_kecil, catatan: 'pindah dana — tidak dihitung sebagai pengeluaran',
             icon: <PiArrowsLeftRightDuotone className="text-3xl text-gray-500" />, bg: 'bg-gray-50 dark:bg-gray-500/10', text: 'text-gray-600 dark:text-gray-300',
         },
     ] : []
@@ -144,7 +144,7 @@ export default function LaporanPengeluaranPage() {
                             {row.original.label_sumber_dana}
                         </Tag>
                         {row.original.mutasi && (
-                            <Tooltip title="Pindah dana dari rekening ke kas kecil — tidak dihitung sebagai pengeluaran">
+                            <Tooltip title="Pindah dana dari rekening ke petty cash — tidak dihitung sebagai pengeluaran">
                                 <Tag className={`text-[10px] font-semibold ${TAG_MUTASI}`}>Pindah dana</Tag>
                             </Tooltip>
                         )}
@@ -201,7 +201,7 @@ export default function LaporanPengeluaranPage() {
             <div>
                 <h3 className="font-bold">Laporan Pengeluaran</h3>
                 <p className="text-gray-500 text-sm mt-0.5">
-                    Semua uang keluar yang sudah dibayar — dari rekening maupun kas kecil — lengkap dengan tautan dokumen dan buktinya
+                    Semua uang keluar yang sudah dibayar — dari rekening maupun petty cash — lengkap dengan tautan dokumen dan buktinya
                 </p>
             </div>
 

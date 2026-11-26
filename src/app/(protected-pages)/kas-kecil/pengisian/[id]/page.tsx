@@ -44,7 +44,7 @@ export default function PengisianKasKecilDetailPage() {
         setSubmitting(true)
         try {
             await kasKecilService.deletePengisian(id)
-            toast.push(<Notification type="success" title="Pengisian kas kecil berhasil dihapus" />)
+            toast.push(<Notification type="success" title="Pengisian petty cash berhasil dihapus" />)
             router.push(daftar)
         } catch (err) {
             toast.push(<Notification type="danger" title={parseApiError(err)} />)
@@ -58,7 +58,7 @@ export default function PengisianKasKecilDetailPage() {
         if (!gagalMuat) return null
         return (
             <Card>
-                <p className="text-sm text-gray-500 mb-4">Pengisian kas kecil tidak ditemukan atau Anda tidak punya akses.</p>
+                <p className="text-sm text-gray-500 mb-4">Pengisian petty cash tidak ditemukan atau Anda tidak punya akses.</p>
                 <Button type="button" variant="default" icon={<HiArrowLeft />} onClick={() => router.push(daftar)}>Kembali</Button>
             </Card>
         )
@@ -80,7 +80,7 @@ export default function PengisianKasKecilDetailPage() {
                             <Tag className={`text-xs font-semibold ${STATUS_PENGISIAN_TAG[data.status]}`}>{STATUS_PENGISIAN_LABEL[data.status]}</Tag>
                         </div>
                         <p className="text-gray-500 text-sm mt-0.5">
-                            Pengisian kas kecil · {dayjs(data.tanggal).format('DD MMM YYYY')} · {formatRupiah(data.nominal)}
+                            Pengisian petty cash · {dayjs(data.tanggal).format('DD MMM YYYY')} · {formatRupiah(data.nominal)}
                         </p>
                     </div>
                 </div>
@@ -113,19 +113,19 @@ export default function PengisianKasKecilDetailPage() {
             )}
             {data.status === 'menunggu_approval' && (
                 <Alert type="warning" showIcon>
-                    Menunggu approval. Dana belum keluar dari rekening dan saldo kas kecil belum bertambah.
+                    Menunggu approval. Dana belum keluar dari rekening dan saldo petty cash belum bertambah.
                 </Alert>
             )}
             {data.status === 'menunggu_transfer' && (
                 <Alert type="info" showIcon>
                     Sudah disetujui — menunggu diverifikasi dan ditransfer oleh Keuangan di{' '}
                     <a href={ROUTES.PROSES_PEMBAYARAN} className="font-semibold underline">Proses Pembayaran</a>.
-                    Saldo kas kecil bertambah setelah transfer dicatat.
+                    Saldo petty cash bertambah setelah transfer dicatat.
                 </Alert>
             )}
             {data.status === 'selesai' && (
                 <Alert type="success" showIcon>
-                    Dana sudah ditransfer{data.tanggal_transfer ? ` pada ${dayjs(data.tanggal_transfer).format('DD MMM YYYY')}` : ''} dan tercatat sebagai penerimaan kas kecil.
+                    Dana sudah ditransfer{data.tanggal_transfer ? ` pada ${dayjs(data.tanggal_transfer).format('DD MMM YYYY')}` : ''} dan tercatat sebagai penerimaan petty cash.
                 </Alert>
             )}
 
@@ -179,7 +179,7 @@ export default function PengisianKasKecilDetailPage() {
                 <Button type="button" variant="default" icon={<HiArrowLeft />} onClick={() => router.push(daftar)}>Kembali</Button>
             </div>
 
-            <ConfirmDialog isOpen={hapusOpen} type="danger" title="Hapus Pengisian Kas Kecil?"
+            <ConfirmDialog isOpen={hapusOpen} type="danger" title="Hapus Pengisian Petty Cash?"
                 confirmText="Ya, Hapus" cancelText="Batal"
                 confirmButtonProps={{ loading: submitting }}
                 onClose={() => setHapusOpen(false)} onCancel={() => setHapusOpen(false)} onConfirm={handleHapus}>

@@ -12,7 +12,8 @@ import { parseApiError } from '@/utils/error.util'
 import { formatRupiah } from '@/utils/formatNumber'
 import { ROUTES } from '@/constants/route.constant'
 import { arusKasService, PengajuanPengeluaran, StatusPengajuan } from '@/services/arusKas.service'
-import { KATEGORI_LABEL, STATUS_LABEL, STATUS_TAG } from './pengajuanMeta'
+import { labelKategoriPengajuan, STATUS_LABEL, STATUS_TAG } from './pengajuanMeta'
+import KartuRingkasan from './KartuRingkasan'
 
 type Option = { value: string; label: string }
 
@@ -33,7 +34,7 @@ export default function PengeluaranTab() {
     const fetchData = useCallback(async () => {
         setLoading(true)
         try {
-            const data = await arusKasService.listPengajuan(statusFilter ? (statusFilter as StatusPengajuan) : undefined)
+            const data = await arusKasService.listPengajuan(statusFilter ? (statusFilter as StatusPengajuan) : undefined, { sumberDana: 'rekening' })
             setList(data)
             setCurrentPage(1)
         } catch (err) {
@@ -113,7 +114,7 @@ export default function PengeluaranTab() {
                         {p.id_pengisian_kas_kecil && (
                             <a href={ROUTES.KAS_KECIL_PENGISIAN_DETAIL(p.id_pengisian_kas_kecil)} target="_blank" rel="noreferrer" className="w-fit">
                                 <Tag className="text-[10px] font-semibold inline-flex items-center gap-1 bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300 cursor-pointer hover:opacity-80">
-                                    Dari Kas Kecil <HiOutlineExternalLink className="text-xs" />
+                                    Dari Petty Cash <HiOutlineExternalLink className="text-xs" />
                                 </Tag>
                             </a>
                         )}
@@ -133,7 +134,7 @@ export default function PengeluaranTab() {
         },
         {
             header: 'Kategori', accessorKey: 'kategori', size: 120,
-            cell: ({ row }) => KATEGORI_LABEL[row.original.kategori] ?? row.original.kategori,
+            cell: ({ row }) => labelKategoriPengajuan(row.original.kategori, row.original.label_kategori),
         },
         {
             header: 'Tanggal', accessorKey: 'tanggal_pengajuan', size: 120,
@@ -175,6 +176,9 @@ export default function PengeluaranTab() {
         },
     ]
 
+    const totalKeluar = list.filter(p => p.status === 'ditransfer').reduce((s, p) => s + Number(p.nominal), 0)
+    const totalBelum  = list.filter(p => p.status !== 'ditransfer' && p.status !== 'ditolak').reduce((s, p) => s + Number(p.nominal), 0)
+
     return (
         <div className="flex flex-col gap-4">
             <Card bodyClass="p-0">
@@ -188,7 +192,14 @@ export default function PengeluaranTab() {
                         />
                     </div>
                     {loading && <Spinner size={20} />}
+                    <span className="text-xs text-gray-500 dark:text-gray-400 sm:ml-auto">
+                        Uang keluar dari bank hanya untuk pengisian Petty Cash. Pengajuan biaya dibayar dari Petty Cash — pantau di Proses Pembayaran.
+                    </span>
                 </div>
+                <KartuRingkasan items={[
+                    { label: 'Total Pengeluaran', nilai: totalKeluar, warna: 'red', catatan: 'sudah keluar dari bank' },
+                    { label: 'Belum Dibayar', nilai: totalBelum, warna: 'amber', catatan: 'masih proses approval / transfer' },
+                ]} />
                 <DataTable
                     columns={columns}
                     data={pagedList as unknown[]}

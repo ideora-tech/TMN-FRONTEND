@@ -140,7 +140,7 @@ export default function RekeningPerusahaanPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h3 className="font-bold">Rekening Perusahaan</h3>
-                    <p className="text-gray-500 text-sm mt-0.5">Data master rekening bank perusahaan — rekening utama tercetak di invoice, semuanya bisa dipilih sebagai sumber pengisian kas kecil</p>
+                    <p className="text-gray-500 text-sm mt-0.5">Data master rekening bank perusahaan — rekening utama tercetak di invoice, semuanya bisa dipilih sebagai sumber pengisian petty cash</p>
                 </div>
                 <Button variant="solid" size="sm" icon={<HiPlusCircle />}
                     onClick={() => router.push(ROUTES.REKENING_PERUSAHAAN_BARU)}>
@@ -168,14 +168,14 @@ export default function RekeningPerusahaanPage() {
                 confirmText="Ya, Hapus" cancelText="Batal"
                 confirmButtonProps={{ loading: submitting, customColorClass: () => 'bg-red-500 hover:bg-red-600 active:bg-red-700 text-white border-red-500' }}
                 onClose={() => setDeleteTarget(null)} onCancel={() => setDeleteTarget(null)} onConfirm={handleDelete}>
-                <p className="text-sm">Rekening <span className="font-semibold">{deleteTarget?.nama_bank} {deleteTarget?.nomor_rekening}</span> akan dihapus dari master. Pengisian kas kecil yang sudah memakai rekening ini tetap menyimpan datanya.{deleteTarget?.utama ? ' Ini rekening utama — bila tidak ada rekening lain, invoice berikutnya tercetak tanpa rekening sampai rekening baru ditambahkan.' : ''}</p>
+                <p className="text-sm">Rekening <span className="font-semibold">{deleteTarget?.nama_bank} {deleteTarget?.nomor_rekening}</span> akan dihapus dari master. Pengisian petty cash yang sudah memakai rekening ini tetap menyimpan datanya.{deleteTarget?.utama ? ' Ini rekening utama — bila tidak ada rekening lain, invoice berikutnya tercetak tanpa rekening sampai rekening baru ditambahkan.' : ''}</p>
             </ConfirmDialog>
 
             <ConfirmDialog isOpen={!!utamaTarget} type="info" title="Jadikan Rekening Utama?"
                 confirmText="Ya, Jadikan Utama" cancelText="Batal"
                 confirmButtonProps={{ loading: submitting }}
                 onClose={() => setUtamaTarget(null)} onCancel={() => setUtamaTarget(null)} onConfirm={handleJadikanUtama}>
-                <p className="text-sm">Rekening <span className="font-semibold">{utamaTarget?.nama_bank} {utamaTarget?.nomor_rekening}</span> akan menjadi rekening utama: tercetak di invoice berikutnya dan menjadi pilihan awal di pengisian kas kecil.</p>
+                <p className="text-sm">Rekening <span className="font-semibold">{utamaTarget?.nama_bank} {utamaTarget?.nomor_rekening}</span> akan menjadi rekening utama: tercetak di invoice berikutnya dan menjadi pilihan awal di pengisian petty cash.</p>
             </ConfirmDialog>
         </div>
     )

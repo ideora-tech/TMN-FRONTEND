@@ -25,9 +25,13 @@ import { formatRupiah } from '@/utils/formatNumber'
 import useCurrentSession from '@/utils/hooks/useCurrentSession'
 import { ROUTES } from '@/constants/route.constant'
 import { arusKasService, PengajuanPengeluaran } from '@/services/arusKas.service'
-import { KATEGORI_LABEL, MAKS_ALASAN_TOLAK, STATUS_LABEL, STATUS_TAG } from '../arus-kas/pengajuanMeta'
+import { kasKecilService } from '@/services/kasKecil.service'
+import { labelKategoriPengajuan, MAKS_ALASAN_TOLAK, STATUS_LABEL, STATUS_TAG } from '../arus-kas/pengajuanMeta'
 
 export type BulkAction = 'cek' | 'setuju' | 'tolak' | 'transfer'
+
+/** Arus Kas = rekening bank, hanya untuk pengisian kas kecil; pengajuan lain dibayar dari Kas Kecil. */
+const dariKasKecil = (p: PengajuanPengeluaran) => !p.id_pengisian_kas_kecil
 
 type Props = {
     list: PengajuanPengeluaran[]
@@ -45,7 +49,7 @@ type HasilGagalBulk = { nomor: string; alasan: string }
 const MAX_FILE_SIZE = 5 * 1024 * 1024
 
 const BULK_LABEL: Record<BulkAction, string> = {
-    cek: 'Verifikasi', setuju: 'Setujui', tolak: 'Tolak', transfer: 'Transfer',
+    cek: 'Verifikasi', setuju: 'Setujui', tolak: 'Tolak', transfer: 'Bayar',
 }
 
 export default function PengajuanBulkTable({ list, loading, bulkActions, showStatusColumn, extraColumn, onRefresh, onEdit, onDelete }: Props) {
@@ -124,6 +128,16 @@ export default function PengajuanBulkTable({ list, loading, bulkActions, showSta
     const [bulkTransferOpen, setBulkTransferOpen] = useState(false)
     const [bulkTanggalTransfer, setBulkTanggalTransfer] = useState('')
     const [bulkBuktiTransfer, setBulkBuktiTransfer] = useState<File | null>(null)
+    const [saldoKasKecil, setSaldoKasKecil] = useState<number | null>(null)
+
+    // Saldo kas kecil dimuat tiap dialog bayar dibuka supaya kekurangan terlihat sebelum disimpan.
+    useEffect(() => {
+        if (!transferTarget && !bulkTransferOpen) return
+        setSaldoKasKecil(null)
+        kasKecilService.ringkasan()
+            .then(r => setSaldoKasKecil(Number(r.saldo ?? 0)))
+            .catch(() => setSaldoKasKecil(null))
+    }, [transferTarget, bulkTransferOpen])
     const [bulkSubmitting, setBulkSubmitting] = useState(false)
     const [hasilBulk, setHasilBulk] = useState<{ sukses: number; gagal: HasilGagalBulk[]; dilewati: number } | null>(null)
 
@@ -164,7 +178,7 @@ export default function PengajuanBulkTable({ list, loading, bulkActions, showSta
         setAksiSatuLoading(true)
         try {
             await arusKasService.transfer(transferTarget.id_pengajuan, tanggalTransferSatuan, buktiTransferSatuan)
-            toast.push(<Notification type="success" title="Pengajuan berhasil ditransfer" />)
+            toast.push(<Notification type="success" title={dariKasKecil(transferTarget) ? 'Pengajuan dibayar dari Petty Cash' : 'Pengisian petty cash berhasil ditransfer'} />)
             setTransferTarget(null)
             setBuktiTransferSatuan(null)
             onRefresh()
@@ -240,7 +254,7 @@ export default function PengajuanBulkTable({ list, loading, bulkActions, showSta
             clearSelection()
             onRefresh()
             if (gagal.length === 0 && dilewati === 0) {
-                toast.push(<Notification type="success" title={`${sukses} pengajuan berhasil ditransfer`} />)
+                toast.push(<Notification type="success" title={`${sukses} pengajuan berhasil dibayar`} />)
             } else {
                 setHasilBulk({ sukses, gagal, dilewati })
             }
@@ -280,8 +294,17 @@ export default function PengajuanBulkTable({ list, loading, bulkActions, showSta
     }
 
     const tanggalTransferColumn: ColumnDef<PengajuanPengeluaran> = {
-        header: 'Tanggal Transfer', id: 'tanggal_transfer', size: 160,
-        cell: ({ row }) => row.original.tanggal_transfer ? dayjs(row.original.tanggal_transfer).format('DD MMM YYYY') : '—',
+        header: 'Tanggal Bayar', id: 'tanggal_transfer', size: 170,
+        cell: ({ row }) => (
+            <div>
+                <p>{row.original.tanggal_transfer ? dayjs(row.original.tanggal_transfer).format('DD MMM YYYY') : '—'}</p>
+                <Tag className={`mt-1 text-xs ${row.original.sumber_dana === 'kas_kecil'
+                    ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'
+                    : 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300'}`}>
+                    {row.original.sumber_dana === 'kas_kecil' ? 'Petty Cash' : 'Rekening'}
+                </Tag>
+            </div>
+        ),
     }
 
     const columns: ColumnDef<PengajuanPengeluaran>[] = [
@@ -350,7 +373,7 @@ export default function PengajuanBulkTable({ list, loading, bulkActions, showSta
                         {p.id_pengisian_kas_kecil && (
                             <a href={ROUTES.KAS_KECIL_PENGISIAN_DETAIL(p.id_pengisian_kas_kecil)} target="_blank" rel="noreferrer" className="w-fit">
                                 <Tag className="text-[10px] font-semibold inline-flex items-center gap-1 bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300 cursor-pointer hover:opacity-80">
-                                    Dari Kas Kecil <HiOutlineExternalLink className="text-xs" />
+                                    Dari Petty Cash <HiOutlineExternalLink className="text-xs" />
                                 </Tag>
                             </a>
                         )}
@@ -370,7 +393,7 @@ export default function PengajuanBulkTable({ list, loading, bulkActions, showSta
         },
         {
             header: 'Kategori', accessorKey: 'kategori', size: 120,
-            cell: ({ row }) => KATEGORI_LABEL[row.original.kategori] ?? row.original.kategori,
+            cell: ({ row }) => labelKategoriPengajuan(row.original.kategori, row.original.label_kategori),
         },
         {
             header: 'Tanggal Diajukan', accessorKey: 'tanggal_pengajuan', size: 130,
@@ -423,7 +446,7 @@ export default function PengajuanBulkTable({ list, loading, bulkActions, showSta
                             </Tooltip>
                         )}
                         {p.status === 'siap_transfer' && bolehKeuangan && (
-                            <Tooltip title="Transfer">
+                            <Tooltip title={dariKasKecil(p) ? 'Bayar dari Petty Cash' : 'Transfer dari Rekening'}>
                                 <span
                                     className="cursor-pointer inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-500/20 dark:text-indigo-300 dark:hover:bg-indigo-500/30 transition-colors"
                                     onClick={() => { setTransferTarget(p); setTanggalTransferSatuan(dayjs().format('YYYY-MM-DD')); setBuktiTransferSatuan(null) }}>
@@ -554,24 +577,36 @@ export default function PengajuanBulkTable({ list, loading, bulkActions, showSta
             <Dialog isOpen={!!transferTarget}
                 onRequestClose={() => { setTransferTarget(null); setBuktiTransferSatuan(null) }}
                 onClose={() => { setTransferTarget(null); setBuktiTransferSatuan(null) }} width={420}>
-                <h5 className="text-base font-semibold mb-5">Transfer Pengajuan</h5>
+                <h5 className="text-base font-semibold mb-1">
+                    {transferTarget && dariKasKecil(transferTarget) ? 'Bayar dari Petty Cash' : 'Transfer Pengisian Petty Cash'}
+                </h5>
+                <p className="text-xs text-gray-400 mb-4">
+                    {transferTarget && dariKasKecil(transferTarget)
+                        ? 'Saldo Petty Cash berkurang dan pembayaran tercatat otomatis di Buku Petty Cash.'
+                        : 'Dana dikirim dari rekening bank ke Petty Cash.'}
+                </p>
+                {transferTarget && dariKasKecil(transferTarget) && (
+                    <InfoSaldoKasKecil saldo={saldoKasKecil} dibayar={Number(transferTarget.nominal) || 0} />
+                )}
                 <form onSubmit={e => { e.preventDefault(); handleTransferSatuan() }}>
                     {transferTarget?.id_pembelian && (
                         <p className="text-xs text-gray-400 mb-4">
                             Transfer sebelum realisasi = uang muka sebesar nominal saat ini; selisih dengan nota dicatat di detail pembelian.
                         </p>
                     )}
-                    <FormItem label="Tanggal Transfer" asterisk>
+                    <FormItem label={transferTarget && dariKasKecil(transferTarget) ? 'Tanggal Bayar' : 'Tanggal Transfer'} asterisk>
                         <DatePicker inputFormat="DD/MM/YYYY"
                             value={tanggalTransferSatuan ? dayjs(tanggalTransferSatuan).toDate() : null}
                             onChange={date => setTanggalTransferSatuan(date ? dayjs(date).format('YYYY-MM-DD') : '')} />
                     </FormItem>
-                    <FormItem label="Bukti Transfer" asterisk>
+                    <FormItem label={transferTarget && dariKasKecil(transferTarget) ? 'Bukti Pembayaran' : 'Bukti Transfer'} asterisk>
                         <UploadBerkas file={buktiTransferSatuan} onChange={f => validasiFile(f, setBuktiTransferSatuan)} />
                     </FormItem>
                     <div className="flex justify-end gap-2 mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
                         <Button type="button" variant="plain" onClick={() => { setTransferTarget(null); setBuktiTransferSatuan(null) }}>Kembali</Button>
-                        <Button type="submit" variant="solid" loading={aksiSatuLoading} disabled={!tanggalTransferSatuan || !buktiTransferSatuan}>Transfer</Button>
+                        <Button type="submit" variant="solid" loading={aksiSatuLoading} disabled={!tanggalTransferSatuan || !buktiTransferSatuan}>
+                            {transferTarget && dariKasKecil(transferTarget) ? 'Bayar' : 'Transfer'}
+                        </Button>
                     </div>
                 </form>
             </Dialog>
@@ -615,24 +650,28 @@ export default function PengajuanBulkTable({ list, loading, bulkActions, showSta
             <Dialog isOpen={bulkTransferOpen}
                 onRequestClose={() => { setBulkTransferOpen(false); setBulkBuktiTransfer(null) }}
                 onClose={() => { setBulkTransferOpen(false); setBulkBuktiTransfer(null) }} width={420}>
-                <h5 className="text-base font-semibold mb-1">Transfer Pengajuan Terpilih</h5>
+                <h5 className="text-base font-semibold mb-1">Bayar Pengajuan Terpilih</h5>
                 <p className="text-xs text-gray-400 mb-4">
-                    {eligibleCountUntuk('transfer')} pengajuan akan ditransfer dengan tanggal yang sama.
-                    {selectedRows.length - eligibleCountUntuk('transfer') > 0 && ` ${selectedRows.length - eligibleCountUntuk('transfer')} dilewati karena belum berstatus Siap Transfer.`}
+                    {eligibleCountUntuk('transfer')} pengajuan akan dibayar dengan tanggal yang sama. Pengisian petty cash ditransfer dari rekening, sisanya dibayar dari Petty Cash.
+                    {selectedRows.length - eligibleCountUntuk('transfer') > 0 && ` ${selectedRows.length - eligibleCountUntuk('transfer')} dilewati karena belum berstatus Siap Dibayar.`}
                 </p>
+                {bulkTransferOpen && (
+                    <InfoSaldoKasKecil saldo={saldoKasKecil}
+                        dibayar={selectedRows.filter(p => eligibleFor(p, 'transfer') && dariKasKecil(p)).reduce((t, p) => t + (Number(p.nominal) || 0), 0)} />
+                )}
                 <form onSubmit={e => { e.preventDefault(); jalankanTransferBulk() }}>
-                    <FormItem label="Tanggal Transfer" asterisk>
+                    <FormItem label="Tanggal Bayar" asterisk>
                         <DatePicker inputFormat="DD/MM/YYYY"
                             value={bulkTanggalTransfer ? dayjs(bulkTanggalTransfer).toDate() : null}
                             onChange={date => setBulkTanggalTransfer(date ? dayjs(date).format('YYYY-MM-DD') : '')} />
                     </FormItem>
-                    <FormItem label="Bukti Transfer" asterisk>
+                    <FormItem label="Bukti Pembayaran" asterisk>
                         <UploadBerkas file={bulkBuktiTransfer} onChange={f => validasiFile(f, setBulkBuktiTransfer)} />
                     </FormItem>
-                    <p className="text-xs text-gray-400 mt-1">Bukti yang sama (mis. rekap transfer massal dari bank) dilampirkan ke semua pengajuan terpilih.</p>
+                    <p className="text-xs text-gray-400 mt-1">Bukti yang sama dilampirkan ke semua pengajuan terpilih.</p>
                     <div className="flex justify-end gap-2 mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
                         <Button type="button" variant="plain" onClick={() => { setBulkTransferOpen(false); setBulkBuktiTransfer(null) }}>Kembali</Button>
-                        <Button type="submit" variant="solid" loading={bulkSubmitting} disabled={!bulkTanggalTransfer || !bulkBuktiTransfer}>Transfer</Button>
+                        <Button type="submit" variant="solid" loading={bulkSubmitting} disabled={!bulkTanggalTransfer || !bulkBuktiTransfer}>Bayar</Button>
                     </div>
                 </form>
             </Dialog>
@@ -671,6 +710,33 @@ export default function PengajuanBulkTable({ list, loading, bulkActions, showSta
                     <Button variant="solid" onClick={() => setHasilBulk(null)}>Tutup</Button>
                 </div>
             </Dialog>
+        </div>
+    )
+}
+
+function InfoSaldoKasKecil({ saldo, dibayar }: { saldo: number | null; dibayar: number }) {
+    if (saldo === null) {
+        return <p className="text-xs text-gray-400 mb-4">Memuat saldo Petty Cash...</p>
+    }
+    const sisa = saldo - dibayar
+    const kurang = sisa < 0
+    return (
+        <div className={`rounded-lg border px-3 py-2 mb-4 text-sm ${kurang
+            ? 'border-red-200 bg-red-50 dark:border-red-500/30 dark:bg-red-500/10'
+            : 'border-gray-100 bg-gray-50 dark:border-gray-700 dark:bg-gray-800'}`}>
+            <div className="flex justify-between gap-3">
+                <span className="text-gray-500">Saldo Petty Cash</span>
+                <span className="font-semibold tabular-nums">{formatRupiah(saldo)}</span>
+            </div>
+            <div className="flex justify-between gap-3">
+                <span className="text-gray-500">Setelah dibayar</span>
+                <span className={`font-semibold tabular-nums ${kurang ? 'text-red-600 dark:text-red-400' : ''}`}>{formatRupiah(sisa)}</span>
+            </div>
+            {kurang && (
+                <p className="text-xs text-red-600 dark:text-red-400 mt-1">
+                    Saldo tidak cukup, kurang {formatRupiah(-sisa)}. Ajukan pengisian Petty Cash dulu.
+                </p>
+            )}
         </div>
     )
 }

@@ -88,7 +88,7 @@ export default function PengisianForm({ mode, initial }: { mode: 'baru' | 'edit'
             toast.push(<Notification type="success" title={
                 mode === 'edit'
                     ? (initial?.status === 'ditolak' ? 'Pengisian diperbarui dan diajukan ulang' : 'Pengisian berhasil diperbarui')
-                    : 'Pengisian kas kecil berhasil diajukan'
+                    : 'Pengisian petty cash berhasil diajukan'
             } />)
             router.push(ROUTES.KAS_KECIL_PENGISIAN_DETAIL(hasil.id_pengisian))
         } catch (err) {
@@ -107,10 +107,10 @@ export default function PengisianForm({ mode, initial }: { mode: 'baru' | 'edit'
                 </button>
                 <div>
                     <h3 className="font-bold">
-                        {mode === 'edit' ? `Edit Pengisian ${initial?.nomor_pengisian ?? ''}` : 'Ajukan Pengisian Kas Kecil'}
+                        {mode === 'edit' ? `Edit Pengisian ${initial?.nomor_pengisian ?? ''}` : 'Ajukan Pengisian Petty Cash'}
                     </h3>
                     <p className="text-gray-500 text-sm mt-0.5">
-                        Pindahkan dana dari rekening ke kas kecil — wajib disetujui sebelum ditransfer
+                        Pindahkan dana dari rekening ke petty cash — wajib disetujui sebelum ditransfer
                     </p>
                 </div>
             </div>
@@ -118,8 +118,8 @@ export default function PengisianForm({ mode, initial }: { mode: 'baru' | 'edit'
             <Card>
                 <Alert type="info" showIcon className="mb-4">
                     Setelah disimpan, pengajuan menunggu approval. Bila disetujui, Keuangan mentransfernya di Proses Pembayaran
-                    dan saldo kas kecil bertambah saat transfer dicatat.
-                    {ringkasan && <> Saldo kas kecil saat ini <span className="font-semibold">{formatRupiah(ringkasan.saldo)}</span>.</>}
+                    dan saldo petty cash bertambah saat transfer dicatat.
+                    {ringkasan && <> Saldo petty cash saat ini <span className="font-semibold">{formatRupiah(ringkasan.saldo)}</span>.</>}
                 </Alert>
                 {mode === 'edit' && initial?.status === 'ditolak' && initial.alasan_ditolak && (
                     <Alert type="danger" showIcon className="mb-4">
@@ -154,7 +154,7 @@ export default function PengisianForm({ mode, initial }: { mode: 'baru' | 'edit'
                         </div>
                         <div className="sm:col-span-2">
                             <FormItem label="Keterangan" asterisk invalid={!!errors.keterangan} errorMessage={errors.keterangan}>
-                                <Input textArea rows={2} maxLength={500} placeholder="Contoh: Isi ulang kas kecil kantor bulan Oktober" value={keterangan}
+                                <Input textArea rows={2} maxLength={500} placeholder="Contoh: Isi ulang petty cash kantor bulan Oktober" value={keterangan}
                                     invalid={!!errors.keterangan}
                                     onChange={e => { setKeterangan(e.target.value); hapusError('keterangan') }} />
                             </FormItem>
