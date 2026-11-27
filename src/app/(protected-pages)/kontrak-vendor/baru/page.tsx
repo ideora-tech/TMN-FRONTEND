@@ -46,7 +46,10 @@ type UnitRow = {
     supir_index: string
     driver_nama: string; driver_telepon: string; driver_no_sim: string
     // Terisi bila baris berasal dari unit lama vendor (dimuat otomatis saat vendor dipilih)
-    unit_lama?: Pick<ArmadaVendor, 'id_armada_vendor' | 'nama_supir_default' | 'nomor_kontrak_terikat' | 'status_operasional'>
+    unit_lama?: Pick<ArmadaVendor, 'id_armada_vendor' | 'nama_supir_default' | 'nomor_kontrak_terikat' | 'status_operasional'> & {
+        // true = unit masih terikat kontrak berjalan → datanya disalin, kontrak lama tetap memegang unitnya
+        disalin: boolean
+    }
 }
 type SupirRow = { nama: string; telepon: string; no_sim: string }
 
@@ -89,6 +92,7 @@ const unitLamaKeRow = (u: ArmadaVendor): UnitRow => ({
         nama_supir_default: u.nama_supir_default,
         nomor_kontrak_terikat: u.nomor_kontrak_terikat,
         status_operasional: u.status_operasional,
+        disalin: !u.bebas_kontrak,
     },
 })
 
@@ -128,7 +132,6 @@ export default function KontrakVendorBaruPage() {
     const [parseGagal, setParseGagal] = useState<{ judul: string; daftar: BarisGagal[] } | null>(null)
     const [hapusSemuaTarget, setHapusSemuaTarget] = useState<'unit' | 'supir' | null>(null)
     const [memuatUnitLama, setMemuatUnitLama] = useState(false)
-    const [unitMasihTerikat, setUnitMasihTerikat] = useState<ArmadaVendor[]>([])
 
     const pakaiSupir = form.mekanisme !== 'unit_only'
 
@@ -177,11 +180,10 @@ export default function KontrakVendorBaruPage() {
             .catch(() => {})
     }, [form.id_vendor])
 
-    // Unit milik vendor terpilih langsung dimuat ke daftar unit. Hanya unit aktif yang
-    // bebas kontrak (belum terikat / kontraknya selesai, batal, dihapus); unit yang masih
-    // terikat kontrak berjalan cuma diinformasikan karena backend akan menolaknya.
+    // Unit aktif milik vendor terpilih langsung dimuat ke daftar unit. Unit yang bebas
+    // kontrak diambil alih kontrak ini; unit yang masih terikat kontrak berjalan DISALIN
+    // (kontrak lama tetap memegang unitnya). Hapus baris yang tidak ikut kontrak baru.
     useEffect(() => {
-        setUnitMasihTerikat([])
         setUnitRows(prev => prev.filter(r => !r.unit_lama))
         if (!form.id_vendor) return
         let batal = false
@@ -190,12 +192,10 @@ export default function KontrakVendorBaruPage() {
             .then(res => {
                 if (batal) return
                 const aktif = res.data.filter(u => u.aktif)
-                const bebas = aktif.filter(u => u.bebas_kontrak)
-                setUnitMasihTerikat(aktif.filter(u => !u.bebas_kontrak))
                 setUnitRows(prev => {
                     const manual = prev.filter(r => !r.unit_lama)
                     const nopolManual = new Set(manual.map(r => r.nopol.trim().toUpperCase()))
-                    return [...bebas.filter(u => !nopolManual.has(u.nopol.trim().toUpperCase())).map(unitLamaKeRow), ...manual]
+                    return [...aktif.filter(u => !nopolManual.has(u.nopol.trim().toUpperCase())).map(unitLamaKeRow), ...manual]
                 })
             })
             .catch(err => { if (!batal) toast.push(<Notification type="danger" title={parseApiError(err)} />) })
@@ -585,11 +585,9 @@ export default function KontrakVendorBaruPage() {
                                     {formatNum(unitRows.filter(r => r.unit_lama).length)} unit yang sudah terdaftar di vendor ini dimuat otomatis. Hapus baris yang tidak ikut kontrak baru.
                                 </p>
                             )}
-                            {!memuatUnitLama && unitMasihTerikat.length > 0 && (
-                                <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
-                                    {formatNum(unitMasihTerikat.length)} unit lain masih terikat kontrak berjalan dan tidak dimuat
-                                    ({unitMasihTerikat.slice(0, 5).map(u => `${u.nopol}${u.nomor_kontrak_terikat ? ` - ${u.nomor_kontrak_terikat}` : ''}`).join(', ')}{unitMasihTerikat.length > 5 ? ', ...' : ''}).
-                                    Selesaikan kontrak lamanya dulu bila unit ini ikut kontrak baru.
+                            {!memuatUnitLama && unitRows.some(r => r.unit_lama?.disalin) && (
+                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                    {formatNum(unitRows.filter(r => r.unit_lama?.disalin).length)} di antaranya masih terikat kontrak berjalan — datanya disalin ke kontrak ini, kontrak lamanya tetap memegang unit tersebut.
                                 </p>
                             )}
                         </div>
@@ -651,7 +649,11 @@ export default function KontrakVendorBaruPage() {
                                                 {errors[`unit_${i}_nopol`] && <p className="text-red-500 text-xs mt-1">{errors[`unit_${i}_nopol`]}</p>}
                                                 {u.unit_lama && (
                                                     <div className="flex flex-wrap items-center gap-1 mt-1">
-                                                        <span className="text-[11px] text-teal-600 dark:text-teal-400">Unit lama{u.unit_lama.nomor_kontrak_terikat ? ` · ${u.unit_lama.nomor_kontrak_terikat}` : ''}</span>
+                                                        {u.unit_lama.disalin ? (
+                                                            <span className="text-[11px] text-indigo-600 dark:text-indigo-400">Disalin dari {u.unit_lama.nomor_kontrak_terikat || 'kontrak berjalan'}</span>
+                                                        ) : (
+                                                            <span className="text-[11px] text-teal-600 dark:text-teal-400">Unit lama{u.unit_lama.nomor_kontrak_terikat ? ` · ${u.unit_lama.nomor_kontrak_terikat}` : ''}</span>
+                                                        )}
                                                         <StatusOperasionalUnitTag status={u.unit_lama.status_operasional} />
                                                     </div>
                                                 )}
