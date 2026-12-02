@@ -40,7 +40,7 @@ export function RuteBaruForm({ onBatal, onSaved, ruteAwal }: {
     const [menyimpan, setMenyimpan] = useState(false)
 
     useEffect(() => {
-        lokasiService.list(1, 200)
+        lokasiService.list(1, 1000)
             .then(res => setLokasiOptions(res.data.map(l => ({
                 value: l.id_lokasi,
                 label: `${l.nama_lokasi}${l.kota && l.kota.trim().toLowerCase() !== l.nama_lokasi.trim().toLowerCase() ? ' — ' + l.kota : ''}`,
